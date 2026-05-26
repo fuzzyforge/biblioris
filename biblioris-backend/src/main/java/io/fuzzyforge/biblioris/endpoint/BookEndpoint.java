@@ -28,6 +28,10 @@ public class BookEndpoint {
 
     @HttpMatcher(methods = "GET", path = "/api/books", pathMatching = HttpMatcher.PathMatching.EXACT)
     public Response findAll(final Request request) {
+        final var path = request.path();
+        log.info("path reçu : " + path);
+        final var isbn = path.substring(LOOKUP_PREFIX.length());
+        log.info("ISBN extrait : " + isbn);
         final var books = List.of(
                 new Book("1", "9782205057003", "Astérix le Gaulois",
                         "Goscinny & Uderzo", "Dargaud", null, "COMIC", 1961)
