@@ -10,7 +10,27 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ../biblioris-backend/src/main/resources/db:/docker-entrypoint-initdb.d
+      - ./biblioris-backend/src/main/resources/db:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U biblioris"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    image: fuzzyforge/biblioris-backend:0.1.0-SNAPSHOT
+    container_name: biblioris-backend
+    ports:
+      - "8080:8080"
+    environment:
+      fusion.persistence.datasource.url: jdbc:postgresql://postgres:5432/biblioris
+      fusion.persistence.datasource.username: biblioris
+      fusion.persistence.datasource.password: biblioris
+      fusion.persistence.datasource.driver: org.postgresql.Driver
+      fusion.persistence.contextLess: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
 
 volumes:
   postgres_data:

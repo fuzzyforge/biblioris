@@ -17,6 +17,11 @@
         <fusion.version>1.0.26</fusion.version>
         <postgresql.version>42.7.3</postgresql.version>
         <tomcat.version>11.0.7</tomcat.version>
+
+        <!--Container-->
+        <image.base>eclipse-temurin:21-jre-alpine</image.base>
+        <image.name>fuzzyforge/biblioris-backend:${project.version}</image.name>
+        <image.workdir>/opt/fuzzyforge/biblioris</image.workdir>
     </properties>
 
     <dependencies>
@@ -156,6 +161,33 @@
                             <value>true</value>
                         </property>
                     </systemProperties>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>com.google.cloud.tools</groupId>
+                <artifactId>jib-maven-plugin</artifactId>
+                <version>3.4.1</version>
+                <configuration>
+                    <containerizingMode>packaged</containerizingMode>
+                    <from>
+                        <image>${image.base}</image>
+                    </from>
+                    <to>
+                        <image>${image.name}</image>
+                    </to>
+                    <container>
+                        <appRoot>${image.workdir}</appRoot>
+                        <workingDirectory>${image.workdir}</workingDirectory>
+                        <mainClass>io.yupiik.fusion.framework.api.main.Launcher</mainClass>
+                        <jvmFlags>
+                            <jvmFlag>-Djava.security.egd=file:/dev/./urandom</jvmFlag>
+                        </jvmFlags>
+                        <labels>
+                            <org.opencontainers.image.title>biblioris-backend</org.opencontainers.image.title>
+                            <org.opencontainers.image.vendor>FuzzyForge</org.opencontainers.image.vendor>
+                            <org.opencontainers.image.version>${project.version}</org.opencontainers.image.version>
+                        </labels>
+                    </container>
                 </configuration>
             </plugin>
         </plugins>
