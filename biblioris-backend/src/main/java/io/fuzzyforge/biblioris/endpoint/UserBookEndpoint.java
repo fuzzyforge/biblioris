@@ -43,6 +43,7 @@ public class UserBookEndpoint {
     @HttpMatcher(methods = "POST", path = "/api/user-books/", pathMatching = HttpMatcher.PathMatching.STARTS_WITH)
     public Response create(final Request request) {
         final var bookId = request.path().substring(BASE.length());
+        log.info("Ajout user-book pour bookId : " + bookId);
         final var existing = userBookRepository.findByBookId(bookId);
         if (existing.isPresent()) {
             return Response.of()
@@ -51,8 +52,7 @@ public class UserBookEndpoint {
                     .body("{\"error\":\"Livre déjà dans votre bibliothèque\"}")
                     .build();
         }
-        final var entity = new UserBookEntity(null, bookId, "TO_READ",
-                null, null, null);
+        final var entity = new UserBookEntity(null, bookId, "TO_READ", null, null, null);
         final var saved = userBookRepository.save(entity);
         return Response.of()
                 .status(201)
@@ -63,18 +63,31 @@ public class UserBookEndpoint {
     }
 
     @HttpMatcher(methods = "PUT", path = "/api/user-books/", pathMatching = HttpMatcher.PathMatching.STARTS_WITH)
-    public Response update(final Request request) {
+    public Response update(final Request request, final UserBook userBook) {
         final var id = request.path().substring(BASE.length());
-        final var body = request.body().string();
-        final var userBook = jsonMapper.fromString(UserBook.class, body);
-        final var entity = new UserBookEntity(id, userBook.bookId(),
-                userBook.status(), userBook.rating(), userBook.review(), userBook.addedAt());
+        log.info("Mise à jour user-book id : " + id);
+        final var existing = userBookRepository.findById(id);
+        if (existing.isEmpty()) {
+            return Response.of()
+                    .status(404)
+                    .header("Content-Type", "application/json")
+                    .body("{\"error\":\"UserBook non trouvé\"}")
+                    .build();
+        }
+        final var entity = new UserBookEntity(
+                id,
+                existing.get().bookId(),
+                userBook.status(),
+                userBook.rating(),
+                userBook.review(),
+                existing.get().addedAt());
         final var updated = userBookRepository.update(entity);
         return Response.of()
                 .status(200)
                 .header("Content-Type", "application/json")
-                .body(jsonMapper.toString(new UserBook(updated.id(), updated.bookId(),
-                        updated.status(), updated.rating(), updated.review(), updated.addedAt())))
+                .body(jsonMapper.toString(new UserBook(
+                        updated.id(), updated.bookId(), updated.status(),
+                        updated.rating(), updated.review(), updated.addedAt())))
                 .build();
     }
 }
