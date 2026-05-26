@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: biblioris-postgres
+    environment:
+      POSTGRES_DB: biblioris
+      POSTGRES_USER: biblioris
+      POSTGRES_PASSWORD: biblioris
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../biblioris-backend/src/main/resources/db:/docker-entrypoint-initdb.d
+
+volumes:
+  postgres_data:

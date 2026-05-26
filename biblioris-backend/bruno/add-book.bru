@@ -1,0 +1,16 @@
+meta {
+  name: Add Book by ISBN
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/books/add/{{isbn}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:none {
+}

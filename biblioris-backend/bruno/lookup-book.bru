@@ -1,0 +1,13 @@
+meta {
+  name: Lookup Book by ISBN
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/books/lookup/{{isbn}}
+}
+
+headers {
+  Content-Type: application/json
+}
