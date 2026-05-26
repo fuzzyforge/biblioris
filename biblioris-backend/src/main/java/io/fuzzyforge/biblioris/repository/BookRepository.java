@@ -27,6 +27,15 @@ public class BookRepository {
                 database.findAll(connection, BookEntity.class));
     }
 
+    // BookRepository
+    public Optional<BookEntity> findById(final String id) {
+        return txMgr.read(connection ->
+                database.query(connection, BookEntity.class,
+                                "SELECT * FROM books WHERE id = ?",
+                                b -> b.bind(id))
+                        .stream().findFirst());
+    }
+
     public Optional<BookEntity> findByIsbn(final String isbn) {
         return txMgr.read(connection ->
                 database.query(connection, BookEntity.class,
