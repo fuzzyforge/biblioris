@@ -44,7 +44,7 @@ public class BookEndpoint {
         final var path = request.path();
         log.info("path reçu : " + path);
         final var isbn = path.substring(LOOKUP_PREFIX.length());
-        log.info("isbn extrait : " + isbn);
+        log.info("ISBN extrait : " + isbn);
         return bookLookupService.lookupByIsbn(isbn)
                 .map(book -> Response.of()
                         .status(200)
