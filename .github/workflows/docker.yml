@@ -40,17 +40,15 @@ jobs:
       - name: Build and push multi-arch image via Jib
         env:
           GHCR_OWNER: ${{ github.repository_owner }}
-          SHA_TAG: sha-${{ github.sha }}
         run: |
           OWNER_LOWER=$(echo "$GHCR_OWNER" | tr '[:upper:]' '[:lower:]')
-          SHORT_SHA=$(echo "${GITHUB_SHA}" | cut -c1-7)
-          EXTRA_TAGS="sha-${SHORT_SHA}"
+          EXTRA_ARGS=()
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            EXTRA_TAGS="${EXTRA_TAGS},${GITHUB_REF#refs/tags/}"
+            EXTRA_ARGS+=("-Djib.to.tags=${GITHUB_REF#refs/tags/}")
           fi
           mvn -f biblioris-backend/pom.xml -Pmultiarch package jib:build -DskipTests \
             -Dimage.name="ghcr.io/${OWNER_LOWER}/biblioris-backend:latest" \
-            -Djib.to.tags="${EXTRA_TAGS}" \
+            "${EXTRA_ARGS[@]}" \
             -Djib.to.auth.username="${{ github.actor }}" \
             -Djib.to.auth.password="${{ secrets.GITHUB_TOKEN }}"
 
@@ -78,7 +76,6 @@ jobs:
           images: ghcr.io/${{ github.repository_owner }}/biblioris-web
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
-            type=sha,prefix=sha-
             type=semver,pattern={{version}}
 
       - name: Build and push multi-arch image
@@ -97,14 +94,24 @@ jobs:
     runs-on: ubuntu-latest
     needs: [backend, web]
     steps:
-      - name: Keep latest, release tags and last 5 sha-* builds
+      - name: Remove old sha-* tags
         uses: snok/container-retention-policy@v3.1.0
         with:
           account: ${{ github.repository_owner }}
           token: ${{ secrets.GITHUB_TOKEN }}
           image-names: biblioris-backend, biblioris-web
           image-tags: "sha-*"
-          tag-selection: both
-          cut-off: 7d
-          keep-n-most-recent: 5
+          tag-selection: tagged
+          cut-off: 1s
+          keep-n-most-recent: 0
+
+      - name: Remove orphaned untagged manifests
+        uses: snok/container-retention-policy@v3.1.0
+        with:
+          account: ${{ github.repository_owner }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+          image-names: biblioris-backend, biblioris-web
+          tag-selection: untagged
+          cut-off: 1m
+          keep-n-most-recent: 0
 
