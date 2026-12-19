@@ -259,6 +259,12 @@ class MediaLookupRouteTest {
     }
 
     @Test
+    void fusionProxyConstructorWithNullArgsDoesNotFail() {
+        final var proxy = new BookLookupService(null, null);
+        proxy.stop();
+    }
+
+    @Test
     void searchBooksAggregatesGoogleAndOpenLibraryWithDeduplication() {
         googleBooksResponse.set(StubResponse.ok("""
                 {

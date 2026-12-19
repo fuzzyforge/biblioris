@@ -50,6 +50,13 @@ public class BookLookupService {
 
     public BookLookupService(final JsonMapper jsonMapper, final KatalogConfiguration config) {
         this.config = config;
+        if (config == null || jsonMapper == null) {
+            // Proxy FusionSubclass : super(null, null) — ne pas démarrer Camel sur le proxy
+            this.customSources = List.of();
+            this.camelContext = null;
+            this.producerTemplate = null;
+            return;
+        }
         this.customSources = CustomSourceLoader.load(config.customSourcesFile(), jsonMapper);
         this.camelContext = new DefaultCamelContext();
         try {
@@ -115,15 +122,19 @@ public class BookLookupService {
 
     @Destroy
     public void stop() {
-        try {
-            producerTemplate.stop();
-        } catch (final Exception ignored) {
-            // best effort
+        if (producerTemplate != null) {
+            try {
+                producerTemplate.stop();
+            } catch (final Exception ignored) {
+                // best effort
+            }
         }
-        try {
-            camelContext.stop();
-        } catch (final Exception ignored) {
-            // best effort
+        if (camelContext != null) {
+            try {
+                camelContext.stop();
+            } catch (final Exception ignored) {
+                // best effort
+            }
         }
     }
 }
