@@ -6,6 +6,9 @@
 
 Bienvenue dans **Biblioris**, votre bibliothèque personnelle multi-médias (**livres, bandes dessinées, comics, CD et vinyles**).
 
+.Vue principale de la bibliothèque Biblioris
+image::{minisiteBase}/images/screenshot-library.png[Vue principale de la bibliothèque Biblioris,width=100%]
+
 == Que pouvez-vous faire avec Biblioris ?
 
 * **Scanner vos médias en 2 secondes** avec la caméra de votre téléphone : titre, auteur/artiste, couverture, éditeur/label et tome sont remplis automatiquement.

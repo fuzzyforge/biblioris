@@ -4,6 +4,9 @@
 
 Ouvrez l'onglet **Scanner / Ajouter** :
 
+.Onglet Scanner / Ajouter : scan caméra, recherche par code-barres et création manuelle
+image::{minisiteBase}/images/screenshot-scanner.png[Scanner et ajout de média dans Biblioris,width=100%]
+
 === 1. Par scan caméra (le plus rapide)
 
 1. Choisissez le type de média (ou laissez **Automatique**).
@@ -31,6 +34,9 @@ Dans l'onglet **Bibliothèque** :
 == Noter, commenter et mettre à jour une fiche
 
 Cliquez sur n'importe quelle couverture de votre bibliothèque pour ouvrir sa fiche détaillée :
+
+.Fiche détaillée d'un média avec statut, note sur 5 et avis personnel
+image::{minisiteBase}/images/screenshot-detail.png[Fiche détaillée d'un média dans Biblioris,width=100%]
 
 * Changez le **statut** (`À lire`, `En cours`, `Lu`).
 * Attribuez une **note de 1 à 5 étoiles**.

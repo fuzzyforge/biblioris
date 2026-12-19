@@ -46,6 +46,7 @@
                     <generateSiteMap>true</generateSiteMap>
                     <templateAddLeftMenu>true</templateAddLeftMenu>
                     <attributes>
+                        <minisiteBase>${minisite.base}</minisiteBase>
                         <minisite-menu-1>/user-guide.html</minisite-menu-1>
                         <minisite-menu-1-title>Guide Utilisateur</minisite-menu-1-title>
                         <minisite-menu-1-icon>fas fa-book-open</minisite-menu-1-icon>

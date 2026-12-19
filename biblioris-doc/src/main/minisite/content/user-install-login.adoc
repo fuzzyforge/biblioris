@@ -27,6 +27,9 @@ Biblioris utilise des **Passkeys** (empreinte digitale, Face ID ou code de déve
 
 Cliquez sur votre **initiale** en haut à droite pour ouvrir le menu Profil :
 
+.Menu Profil, préférences et activation de la biométrie (Passkey)
+image::{minisiteBase}/images/screenshot-profile.png[Menu Profil et préférences Biblioris,width=100%]
+
 * **Type par défaut dans le scanner** : laissez sur *Automatique (ISBN / EAN)* pour laisser Biblioris détecter le type, ou forcez un type (ex. `BD` ou `Vinyle`) si vous scannez toute une étagère d'un coup.
 * **Grille compacte** : affiche davantage de couvertures par ligne (pratique sur grand écran ou pour les grandes collections).
 * **Afficher la source d'enrichissement** : affiche ou masque le petit badge indiquant d'où vient la fiche (`BnF`, `Open Library`, `MusicBrainz`…).
