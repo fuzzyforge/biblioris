@@ -51,15 +51,22 @@ Open `https://<POCKET_ID_DOMAIN>/setup` to create your admin account with your P
 docker compose --profile caddy up -d backend
 ----
 
-== 4. Updates & Backups
+== 4. Safe Updates & Backups
+
+Use the built-in update script on your host to update with **zero data loss** (automatically backs up PostgreSQL and Pocket ID to `~/backups/katalog/` with 14-backup rotation before pulling new GHCR images):
 
 [source,bash]
 ----
-# Update from GHCR
-cd ~/projets/katalog/deploy/pi
-docker compose --profile caddy pull && docker compose --profile caddy up -d
-docker image prune -f
+cd ~/projets/katalog
+./deploy/pi/update.sh
+# Or with Cloudflare Tunnel:
+# COMPOSE_PROFILE=cloudflare ./deploy/pi/update.sh
+----
 
-# PostgreSQL backup (recommended daily cron on SD card)
-docker exec katalog-postgres pg_dump -U katalog katalog > backup-$(date +%F).sql
+To restore a PostgreSQL backup if needed:
+
+[source,bash]
+----
+gunzip -c ~/backups/katalog/postgres-YYYY-MM-DD_HH-MM-SS.sql.gz \
+  | docker exec -i katalog-postgres psql -U katalog -d katalog
 ----

@@ -51,15 +51,22 @@ Initialiser ensuite Pocket ID sur `https://<POCKET_ID_DOMAIN>/setup`, créer le 
 docker compose --profile caddy up -d backend
 ----
 
-== 4. Mises à jour & Sauvegardes
+== 4. Mises à jour sécurisées & Sauvegardes
+
+Utilisez le script intégré sur votre serveur pour mettre à jour **sans aucune perte de données** (sauvegarde automatique de PostgreSQL et de Pocket ID dans `~/backups/katalog/` avec rotation sur les 14 derniers backups avant de télécharger les nouvelles images GHCR) :
 
 [source,bash]
 ----
-# Mise à jour depuis GHCR
-cd ~/projets/katalog/deploy/pi
-docker compose --profile caddy pull && docker compose --profile caddy up -d
-docker image prune -f
+cd ~/projets/katalog
+./deploy/pi/update.sh
+# Ou avec Cloudflare Tunnel :
+# COMPOSE_PROFILE=cloudflare ./deploy/pi/update.sh
+----
 
-# Sauvegarde PostgreSQL (recommandé en cron sur carte SD)
-docker exec katalog-postgres pg_dump -U katalog katalog > backup-$(date +%F).sql
+Pour restaurer une sauvegarde PostgreSQL si besoin :
+
+[source,bash]
+----
+gunzip -c ~/backups/katalog/postgres-YYYY-MM-DD_HH-MM-SS.sql.gz \
+  | docker exec -i katalog-postgres psql -U katalog -d katalog
 ----
