@@ -94,7 +94,7 @@ public class WishlistEndpoint {
                     .body("{\"error\":\"Élément déjà dans la wishlist\"}")
                     .build();
         }
-        final var entity = new WishlistEntity(null, userId, bookId, null);
+        final var entity = new WishlistEntity(null, userId, bookId, null, null, null);
         final var saved = wishlistRepository.save(entity);
         return Response.of()
                 .status(201)

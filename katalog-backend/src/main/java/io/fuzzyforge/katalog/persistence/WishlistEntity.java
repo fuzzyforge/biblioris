@@ -29,6 +29,8 @@ public record WishlistEntity(
         @Id String id,
         @Column(name = "user_id") String userId,
         @Column(name = "book_id") String bookId,
+        @Column(name = "reserved_by") String reservedBy,
+        @Column(name = "reserved_at") LocalDateTime reservedAt,
         @Column(name = "added_at") LocalDateTime addedAt
 ) {
     @OnInsert
@@ -38,6 +40,8 @@ public record WishlistEntity(
                 UUID.randomUUID().toString(),
                 userId != null && !userId.isBlank() ? userId : "local",
                 bookId,
+                reservedBy,
+                reservedAt,
                 addedAt != null ? addedAt : LocalDateTime.now())
                 : this;
     }

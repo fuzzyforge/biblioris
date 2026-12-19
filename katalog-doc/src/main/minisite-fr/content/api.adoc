@@ -63,6 +63,19 @@ curl -H "Authorization: Bearer $TOKEN" \
 | `DELETE` | `/api/wishlist/{id}` | Supprime une entrée de la wishlist.
 |===
 
+== Collections Cross-Média & Partage Wishlist Anti-Spoiler
+
+|===
+| Méthode | Chemin | Description
+
+| `GET` / `POST` | `/api/collections` | Liste ou crée des collections / ambiances cross-média personnelles.
+| `DELETE` | `/api/collections/{id}` | Supprime une collection.
+| `POST` / `DELETE` | `/api/collections/{id}/items/{bookId}` | Ajoute ou retire un média d'une collection.
+| `GET` / `POST` / `DELETE` | `/api/shares/wishlist` | Récupère, crée ou révoque le lien de partage Anti-Spoiler de sa wishlist.
+| `GET` | `/api/public/wishlist/{token}` | *(Public, sans auth)* Retourne la wishlist partagée et l'état des réservations pour les proches.
+| `POST` / `DELETE` | `/api/public/wishlist/{token}/reserve/{wishlistId}` | *(Public, sans auth)* Réserve ou libère un cadeau sur une wishlist partagée (invisible pour le propriétaire).
+|===
+
 == Configuration du backend
 
 |===

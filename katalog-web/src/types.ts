@@ -57,6 +57,33 @@ export interface BarcodeCheckResult {
   ownedByOthersCount: number;
 }
 
+export interface MediaCollection {
+  id: string;
+  name: string;
+  description: string | null;
+  accentColor: string | null;
+  bookIds: string[];
+  createdAt: string;
+}
+
+export interface ShareLink {
+  token: string;
+  displayName: string | null;
+  createdAt: string;
+}
+
+export interface PublicWishlistItem {
+  wishlistId: string;
+  media: MediaItem;
+  reserved: boolean;
+  reservedBy: string | null;
+}
+
+export interface PublicWishlistResponse {
+  displayName: string | null;
+  items: PublicWishlistItem[];
+}
+
 export interface WishlistItem {
   id: string;
   bookId: string;

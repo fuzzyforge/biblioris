@@ -52,6 +52,7 @@ In the **Library** tab:
 * **Status & loan filters**: `All statuses`, `To discover`, `In progress`, `Finished`, plus a dedicated `Loaned (N)` filter and a **Location** selector.
 * **Series view & missing volumes**: switch from `Grid` to `Series` to group books, BD, and comics by series, track completion, and click any highlighted missing volume (`#3 missing`) or `Next #N?` pill to search and add it in one click.
 * **Surprise Me picker**: click **Surprise Me** to randomly draw an item from your `To discover` backlog or `4–5★ favorites` (filterable by media type) and mark it `In progress` in one click.
+* **Cross-media collections & pairings**: create transversal mood collections mixing books, BD, CDs, and vinyls (`+ Mood`), assign items in their detail modal, and browse automatic **Book ↔ Music** pairing suggestions from your own collection.
 
 == Rate, review, and update an item
 
@@ -73,3 +74,4 @@ The **Wishlist** tab lists everything you plan to acquire:
 
 * Once you buy or receive an item, click **Acquired** to move it straight into your library and remove it from the wishlist in one click.
 * Click the trash icon to remove an item from the wishlist.
+* Click **Share my wishlist** to generate a revocable public **Anti-Spoiler** link (`/share/<token>`, no account required): friends and family can reserve gifts to prevent duplicates, while reservations stay completely hidden from you.

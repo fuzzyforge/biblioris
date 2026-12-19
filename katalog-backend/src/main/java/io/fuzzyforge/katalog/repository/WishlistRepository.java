@@ -23,11 +23,15 @@ import io.yupiik.fusion.persistence.api.TransactionManager;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import static java.util.Optional.ofNullable;
 
 @ApplicationScoped
 public class WishlistRepository {
+
+    private static final Logger log = Logger.getLogger(WishlistRepository.class.getName());
 
     private final ContextLessDatabase database;
     private final TransactionManager txMgr;
@@ -38,6 +42,22 @@ public class WishlistRepository {
         this.database = database;
         this.txMgr = txMgr;
         this.queries = ofNullable(database).map(Queries::new).orElse(null);
+        ensureSchemaColumns();
+    }
+
+    private void ensureSchemaColumns() {
+        if (database == null || txMgr == null) {
+            return;
+        }
+        try {
+            txMgr.write(connection -> {
+                database.execute(connection, "ALTER TABLE wishlist ADD COLUMN IF NOT EXISTS reserved_by VARCHAR(128)", b -> {});
+                database.execute(connection, "ALTER TABLE wishlist ADD COLUMN IF NOT EXISTS reserved_at TIMESTAMP", b -> {});
+                return null;
+            });
+        } catch (final RuntimeException e) {
+            log.log(Level.WARNING, "Unable to auto-migrate wishlist columns (reserved_by, reserved_at)", e);
+        }
     }
 
     public List<WishlistEntity> findAllByUserId(final String userId) {
@@ -45,6 +65,14 @@ public class WishlistRepository {
                 database.query(connection, WishlistEntity.class,
                         "SELECT * FROM wishlist WHERE user_id = ?",
                         b -> b.bind(userId)));
+    }
+
+    public Optional<WishlistEntity> findById(final String id) {
+        return txMgr.read(connection ->
+                database.query(connection, WishlistEntity.class,
+                                "SELECT * FROM wishlist WHERE id = ?",
+                                b -> b.bind(id))
+                        .stream().findFirst());
     }
 
     public Optional<WishlistEntity> findByUserIdAndBookId(final String userId, final String bookId) {
@@ -58,6 +86,11 @@ public class WishlistRepository {
     public WishlistEntity save(final WishlistEntity item) {
         return txMgr.write(connection ->
                 database.insert(connection, item));
+    }
+
+    public WishlistEntity update(final WishlistEntity item) {
+        return txMgr.write(connection ->
+                database.update(connection, item));
     }
 
     public void delete(final String userId, final String id) {

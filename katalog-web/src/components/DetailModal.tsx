@@ -14,23 +14,28 @@
  * limitations under the License.
  */
 
-import { useEffect, useState } from 'react';
-import { HandHeart, MapPin, RotateCcw, Star, Trash2, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { BookOpen, Disc3, FolderHeart, HandHeart, MapPin, RotateCcw, Star, Trash2, X } from 'lucide-react';
 import { api } from '../api';
 import {
   MEDIA_LABELS,
   SOURCE_LABELS,
   STATUS_LABELS,
   type LibraryEntry,
+  type MediaCollection,
   type ReadStatus,
 } from '../types';
 import { MediaCover } from './MediaCover';
 
 interface DetailModalProps {
   entry: LibraryEntry;
+  library?: LibraryEntry[];
+  collections?: MediaCollection[];
   existingLocations?: string[];
   existingSeries?: string[];
   onClose: () => void;
+  onSelectEntry?: (entry: LibraryEntry) => void;
+  onToggleCollection?: (collectionId: string, bookId: string, currentlyIn: boolean) => Promise<void>;
   onUpdated: (message?: string) => void;
   onError: (msg: string) => void;
 }
@@ -46,9 +51,13 @@ function daysSince(isoDate?: string | null): number | null {
 
 export function DetailModal({
   entry,
+  library = [],
+  collections = [],
   existingLocations = [],
   existingSeries = [],
   onClose,
+  onSelectEntry,
+  onToggleCollection,
   onUpdated,
   onError,
 }: DetailModalProps) {
@@ -63,6 +72,45 @@ export function DetailModal({
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const loanedDays = daysSince(userMedia.loanedAt);
+  const isMusic = media.type === 'CD' || media.type === 'VINYL';
+
+  // Accord Cross-Média : propose jusqu'à 3 disques sur un livre/BD/comics (et inversement)
+  const crossMediaPairings = useMemo(() => {
+    const opposite = library.filter((e) => {
+      const mIsMusic = e.media.type === 'CD' || e.media.type === 'VINYL';
+      return e.media.id !== media.id && mIsMusic !== isMusic;
+    });
+    if (opposite.length === 0) return [];
+    const tokens = (raw?: string | null) =>
+      new Set(
+        (raw ?? '')
+          .toLowerCase()
+          .split(/[\s,;:/-]+/)
+          .filter((w) => w.length >= 3)
+      );
+    const myTokens = new Set([...tokens(media.tags), ...tokens(media.summary), ...tokens(media.title)]);
+    const myDecade = media.publicationYear > 0 ? Math.floor(media.publicationYear / 10) : 0;
+
+    return opposite
+      .map((candidate) => {
+        let score = 0;
+        const cTokens = new Set([
+          ...tokens(candidate.media.tags),
+          ...tokens(candidate.media.summary),
+          ...tokens(candidate.media.title),
+        ]);
+        for (const t of myTokens) {
+          if (cTokens.has(t)) score += 3;
+        }
+        const cDecade = candidate.media.publicationYear > 0 ? Math.floor(candidate.media.publicationYear / 10) : 0;
+        if (myDecade > 0 && myDecade === cDecade) score += 2;
+        if ((candidate.userMedia.rating ?? 0) >= 4) score += 1;
+        return { candidate, score };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3)
+      .map((x) => x.candidate);
+  }, [library, media, isMusic]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -117,8 +165,6 @@ export function DetailModal({
       setSaving(false);
     }
   };
-
-  const isMusic = media.type === 'CD' || media.type === 'VINYL';
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -309,6 +355,58 @@ export function DetailModal({
               placeholder="Impressions, édition, état du vinyle/album..."
             />
           </div>
+
+          {collections.length > 0 && onToggleCollection && (
+            <div className="field">
+              <label>
+                <FolderHeart size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                Collections / Ambiances
+              </label>
+              <div className="chips">
+                {collections.map((col) => {
+                  const inCol = col.bookIds.includes(media.id);
+                  return (
+                    <button
+                      key={col.id}
+                      type="button"
+                      className={`chip ${inCol ? 'active' : ''}`}
+                      onClick={() => onToggleCollection(col.id, media.id, inCol)}
+                    >
+                      {inCol ? '✓ ' : '+ '}
+                      {col.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {crossMediaPairings.length > 0 && (
+            <div className="pairing-box">
+              <div className="summary-label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                {isMusic ? <BookOpen size={13} color="var(--accent-sky)" /> : <Disc3 size={13} color="var(--accent-hover)" />}
+                {isMusic ? 'À lire en écoutant ce disque' : 'À écouter en lisant ce titre'}
+              </div>
+              <div className="pairing-list">
+                {crossMediaPairings.map((p) => (
+                  <button
+                    key={p.userMedia.id}
+                    type="button"
+                    className="pairing-item"
+                    onClick={() => onSelectEntry?.(p)}
+                  >
+                    <div className="pairing-thumb">
+                      <MediaCover coverUrl={p.media.coverUrl} title={p.media.title} type={p.media.type} />
+                    </div>
+                    <div style={{ minWidth: 0, textAlign: 'left' }}>
+                      <div className="pairing-title">{p.media.title}</div>
+                      <div className="card-sub">{p.media.author}</div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="row" style={{ justifyContent: 'space-between', marginTop: 4 }}>
             <button

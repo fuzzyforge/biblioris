@@ -52,6 +52,7 @@ Dans l'onglet **Bibliothèque** :
 * **Filtres par statut & prêt** : `Tous statuts`, `À découvrir`, `En cours`, `Terminé`, plus un filtre `Prêtés (N)` et un sélecteur **Emplacement**.
 * **Vue Séries & tomes manquants** : basculez de `Grille` à `Séries` pour regrouper vos livres, BD et comics par série, suivre la complétion et cliquer sur un tome manquant (`#3 manquant`) ou `Suite #N ?` pour le rechercher en 1 clic.
 * **Tirage « Surprends-moi »** : cliquez sur **Surprends-moi** pour piocher un titre au hasard dans votre pile `À découvrir` ou vos `Favoris 4–5★` (filtrable par format) et le passer `En cours` en 1 clic.
+* **Ambiances Cross-Média & accords** : créez des collections transversales mêlant livres, BD, CD et vinyles (`+ Ambiance`), associez vos fiches et profitez des suggestions automatiques **À écouter en lisant / À lire en écoutant** basées sur votre propre collection.
 
 == Noter, commenter et mettre à jour une fiche
 
@@ -73,3 +74,4 @@ L'onglet **Wishlist** regroupe tous les titres que vous souhaitez acquérir :
 
 * Une fois le média acheté ou reçu, cliquez simplement sur **Acquis** : il est automatiquement déplacé dans votre bibliothèque et retiré de la wishlist.
 * L'icône corbeille permet de retirer un souhait de la liste.
+* Cliquez sur **Partager ma wishlist** pour activer un lien public **Anti-Spoiler** révocable (`/share/<token>`, sans connexion requise) : vos proches peuvent réserver un cadeau pour éviter les doublons, sans jamais vous révéler ce qui est réservé.

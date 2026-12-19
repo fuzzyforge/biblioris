@@ -17,6 +17,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Dices,
+  FolderHeart,
+  Gift,
   HandHeart,
   Heart,
   Layers,
@@ -46,15 +48,18 @@ import {
 import { DetailModal } from './components/DetailModal';
 import { MediaCover } from './components/MediaCover';
 import { loadPreferences, ProfileModal, savePreferences, type UserPreferences } from './components/ProfileModal';
+import { PublicWishlistView } from './components/PublicWishlistView';
 import { ScannerView } from './components/ScannerView';
 import { SearchView } from './components/SearchView';
 import { SeriesView } from './components/SeriesView';
+import { ShareWishlistModal } from './components/ShareWishlistModal';
 import { SurpriseModal } from './components/SurpriseModal';
 import {
   MEDIA_LABELS,
   SOURCE_LABELS,
   STATUS_LABELS,
   type LibraryEntry,
+  type MediaCollection,
   type MediaItem,
   type MediaType,
   type ReadStatus,
@@ -67,14 +72,32 @@ type SortKey = 'recent' | 'title' | 'author' | 'rating';
 const MEDIA_TYPES: MediaType[] = ['BOOK', 'BD', 'COMICS', 'CD', 'VINYL'];
 
 export function App() {
+  const publicShareToken = useMemo(() => {
+    const match = window.location.pathname.match(/^\/share\/([^/]+)\/?$/);
+    return match ? decodeURIComponent(match[1]) : null;
+  }, []);
+
+  if (publicShareToken) {
+    return <PublicWishlistView token={publicShareToken} />;
+  }
+
+  return <AuthenticatedApp />;
+}
+
+function AuthenticatedApp() {
   const [tab, setTab] = useState<Tab>('library');
   const [libraryView, setLibraryView] = useState<'grid' | 'series'>('grid');
   const [addMode, setAddMode] = useState<AddMode>('search');
   const [pendingSearch, setPendingSearch] = useState<{ q: string; type?: MediaType | '' } | null>(null);
   const [surpriseOpen, setSurpriseOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [catalog, setCatalog] = useState<MediaItem[]>([]);
   const [library, setLibrary] = useState<LibraryEntry[]>([]);
   const [wishlist, setWishlist] = useState<WishlistEntry[]>([]);
+  const [collections, setCollections] = useState<MediaCollection[]>([]);
+  const [collectionFilter, setCollectionFilter] = useState<string>('ALL');
+  const [newCollectionOpen, setNewCollectionOpen] = useState(false);
+  const [newCollectionName, setNewCollectionName] = useState('');
   const [loading, setLoading] = useState(true);
 
   const [query, setQuery] = useState('');
@@ -100,13 +123,15 @@ export function App() {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const [books, userBooks, wishItems] = await Promise.all([
+      const [books, userBooks, wishItems, cols] = await Promise.all([
         api.getCatalog(),
         api.getUserLibrary(),
         api.getWishlist(),
+        api.getCollections().catch(() => [] as MediaCollection[]),
       ]);
       const byId = new Map(books.map((b) => [b.id, b]));
       setCatalog(books);
+      setCollections(cols);
       setLibrary(
         userBooks
           .map((um) => {
@@ -185,6 +210,12 @@ export function App() {
     return [...map.values()].sort((a, b) => a.localeCompare(b, 'fr'));
   }, [library]);
 
+  const activeCollectionBookIds = useMemo(() => {
+    if (collectionFilter === 'ALL') return null;
+    const col = collections.find((c) => c.id === collectionFilter);
+    return col ? new Set(col.bookIds) : null;
+  }, [collectionFilter, collections]);
+
   const filteredLibrary = useMemo(() => {
     const q = query.trim().toLowerCase();
     const filtered = library.filter(({ media, userMedia }) => {
@@ -192,6 +223,7 @@ export function App() {
       if (statusFilter !== 'ALL' && userMedia.status !== statusFilter) return false;
       if (loanedOnly && !userMedia.loanedTo?.trim()) return false;
       if (locationFilter !== 'ALL' && (userMedia.location?.trim() ?? '') !== locationFilter) return false;
+      if (activeCollectionBookIds && !activeCollectionBookIds.has(media.id)) return false;
       if (!q) return true;
       return (
         media.title.toLowerCase().includes(q) ||
@@ -208,7 +240,7 @@ export function App() {
       if (sortBy === 'rating') return (b.userMedia.rating ?? 0) - (a.userMedia.rating ?? 0);
       return (b.userMedia.addedAt ?? '').localeCompare(a.userMedia.addedAt ?? '');
     });
-  }, [library, query, typeFilter, statusFilter, loanedOnly, locationFilter, sortBy]);
+  }, [library, query, typeFilter, statusFilter, loanedOnly, locationFilter, activeCollectionBookIds, sortBy]);
 
   const stats = useMemo(() => {
     const finished = library.filter((e) => e.userMedia.status === 'READ').length;
@@ -237,6 +269,33 @@ export function App() {
     try {
       await api.removeFromWishlist(entry.wishlist.id);
       notify(`« ${entry.media.title} » retiré de la wishlist`);
+      await refresh();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Erreur', true);
+    }
+  };
+
+  const handleCreateCollection = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCollectionName.trim()) return;
+    try {
+      await api.createCollection({ name: newCollectionName.trim() });
+      setNewCollectionName('');
+      setNewCollectionOpen(false);
+      notify('Ambiance / collection créée !');
+      await refresh();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Erreur', true);
+    }
+  };
+
+  const handleToggleCollection = async (collectionId: string, bookId: string, currentlyIn: boolean) => {
+    try {
+      if (currentlyIn) {
+        await api.removeFromCollection(collectionId, bookId);
+      } else {
+        await api.addToCollection(collectionId, bookId);
+      }
       await refresh();
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Erreur', true);
@@ -476,6 +535,60 @@ export function App() {
                 </>
               )}
             </div>
+            <div className="chips">
+              <span className="card-sub" style={{ fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <FolderHeart size={13} color="var(--accent-violet)" />
+                Ambiances :
+              </span>
+              <button
+                type="button"
+                className={`chip ${collectionFilter === 'ALL' ? 'active' : ''}`}
+                onClick={() => setCollectionFilter('ALL')}
+              >
+                Toutes
+              </button>
+              {collections.map((col) => (
+                <button
+                  key={col.id}
+                  type="button"
+                  className={`chip ${collectionFilter === col.id ? 'active' : ''}`}
+                  onClick={() => setCollectionFilter(collectionFilter === col.id ? 'ALL' : col.id)}
+                >
+                  {col.name} ({col.bookIds.length})
+                </button>
+              ))}
+              {newCollectionOpen ? (
+                <form className="row" style={{ gap: 6 }} onSubmit={handleCreateCollection}>
+                  <input
+                    className="input"
+                    style={{ padding: '5px 10px', fontSize: '0.8rem', width: 190 }}
+                    placeholder="Ex. Soirée Doom & Sci-Fi"
+                    value={newCollectionName}
+                    onChange={(e) => setNewCollectionName(e.target.value)}
+                    autoFocus
+                  />
+                  <button type="submit" className="btn btn-primary" style={{ padding: '5px 10px', fontSize: '0.8rem' }}>
+                    Créer
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ padding: '5px 8px' }}
+                    onClick={() => setNewCollectionOpen(false)}
+                  >
+                    <X size={13} />
+                  </button>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  className="chip"
+                  onClick={() => setNewCollectionOpen(true)}
+                >
+                  + Ambiance
+                </button>
+              )}
+            </div>
           </div>
 
           {loading ? (
@@ -611,6 +724,16 @@ export function App() {
 
       {tab === 'wishlist' && (
         <div>
+          <div className="row" style={{ justifyContent: 'space-between', marginBottom: 16 }}>
+            <div>
+              <h2 style={{ margin: '0 0 2px', fontSize: '1.1rem' }}>Ma Wishlist ({wishlist.length})</h2>
+              <span className="card-sub">Partage ta liste avec tes proches en mode Anti-Spoiler</span>
+            </div>
+            <button type="button" className="btn btn-primary" onClick={() => setShareOpen(true)}>
+              <Gift size={16} />
+              Partager ma wishlist
+            </button>
+          </div>
           {wishlist.length === 0 ? (
             <div className="empty">Ta wishlist est vide.</div>
           ) : (
@@ -674,15 +797,28 @@ export function App() {
 
       {selected && (
         <DetailModal
+          key={selected.userMedia.id}
           entry={selected}
+          library={library}
+          collections={collections}
           existingLocations={existingLocations}
           existingSeries={existingSeries}
           onClose={() => setSelected(null)}
+          onSelectEntry={(next) => setSelected(next)}
+          onToggleCollection={handleToggleCollection}
           onUpdated={(msg) => {
             notify(msg ?? 'Fiche mise à jour');
             refresh();
           }}
           onError={(msg) => notify(msg, true)}
+        />
+      )}
+
+      {shareOpen && (
+        <ShareWishlistModal
+          defaultName={username}
+          onClose={() => setShareOpen(false)}
+          onNotify={notify}
         />
       )}
 

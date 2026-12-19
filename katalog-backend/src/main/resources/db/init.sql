@@ -32,6 +32,33 @@ CREATE TABLE IF NOT EXISTS wishlist (
     id          VARCHAR(36)  PRIMARY KEY,
     user_id     VARCHAR(128) NOT NULL DEFAULT 'local',
     book_id     VARCHAR(36)  NOT NULL REFERENCES books(id),
+    reserved_by VARCHAR(128),
+    reserved_at TIMESTAMP,
     added_at    TIMESTAMP    NOT NULL DEFAULT NOW(),
     UNIQUE (user_id, book_id)
+);
+
+CREATE TABLE IF NOT EXISTS user_shares (
+    id           VARCHAR(36)  PRIMARY KEY,
+    user_id      VARCHAR(128) NOT NULL UNIQUE,
+    token        VARCHAR(64)  NOT NULL UNIQUE,
+    display_name VARCHAR(128),
+    created_at   TIMESTAMP    NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS collections (
+    id           VARCHAR(36)  PRIMARY KEY,
+    user_id      VARCHAR(128) NOT NULL DEFAULT 'local',
+    name         VARCHAR(128) NOT NULL,
+    description  TEXT,
+    accent_color VARCHAR(32),
+    created_at   TIMESTAMP    NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS collection_items (
+    id            VARCHAR(36)  PRIMARY KEY,
+    collection_id VARCHAR(36)  NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+    book_id       VARCHAR(36)  NOT NULL REFERENCES books(id),
+    added_at      TIMESTAMP    NOT NULL DEFAULT NOW(),
+    UNIQUE (collection_id, book_id)
 );

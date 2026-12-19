@@ -15,7 +15,16 @@
  */
 
 import { clearSession, getAccessToken } from './auth';
-import type { BarcodeCheckResult, MediaItem, MediaType, UserMedia, WishlistItem } from './types';
+import type {
+  BarcodeCheckResult,
+  MediaCollection,
+  MediaItem,
+  MediaType,
+  PublicWishlistResponse,
+  ShareLink,
+  UserMedia,
+  WishlistItem,
+} from './types';
 
 const API_BASE = import.meta.env.VITE_API_URL ?? '';
 
@@ -179,6 +188,120 @@ export const api = {
       method: 'DELETE',
       headers: authHeaders(),
     });
+    if (!res.ok && res.status !== 204) {
+      throw new Error(`Erreur HTTP ${res.status}`);
+    }
+  },
+
+  // === Collections / Ambiances Cross-Média ===
+  getCollections: async (): Promise<MediaCollection[]> => {
+    const res = await fetch(`${API_BASE}/api/collections`, { headers: authHeaders() });
+    return handleJson<MediaCollection[]>(res);
+  },
+
+  createCollection: async (payload: {
+    name: string;
+    description?: string;
+    accentColor?: string;
+  }): Promise<MediaCollection> => {
+    const res = await fetch(`${API_BASE}/api/collections`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    return handleJson<MediaCollection>(res);
+  },
+
+  deleteCollection: async (id: string): Promise<void> => {
+    const res = await fetch(`${API_BASE}/api/collections/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    });
+    if (!res.ok && res.status !== 204) {
+      throw new Error(`Erreur HTTP ${res.status}`);
+    }
+  },
+
+  addToCollection: async (collectionId: string, bookId: string): Promise<void> => {
+    const res = await fetch(
+      `${API_BASE}/api/collections/${encodeURIComponent(collectionId)}/items/${encodeURIComponent(bookId)}`,
+      { method: 'POST', headers: authHeaders() }
+    );
+    if (!res.ok && res.status !== 204) {
+      throw new Error(`Erreur HTTP ${res.status}`);
+    }
+  },
+
+  removeFromCollection: async (collectionId: string, bookId: string): Promise<void> => {
+    const res = await fetch(
+      `${API_BASE}/api/collections/${encodeURIComponent(collectionId)}/items/${encodeURIComponent(bookId)}`,
+      { method: 'DELETE', headers: authHeaders() }
+    );
+    if (!res.ok && res.status !== 204) {
+      throw new Error(`Erreur HTTP ${res.status}`);
+    }
+  },
+
+  // === Wishlist partageable Anti-Spoiler ===
+  getWishlistShare: async (): Promise<ShareLink | null> => {
+    const res = await fetch(`${API_BASE}/api/shares/wishlist`, { headers: authHeaders() });
+    if (res.status === 404) return null;
+    return handleJson<ShareLink>(res);
+  },
+
+  createWishlistShare: async (displayName?: string): Promise<ShareLink> => {
+    const res = await fetch(`${API_BASE}/api/shares/wishlist`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ displayName: displayName?.trim() || null }),
+    });
+    return handleJson<ShareLink>(res);
+  },
+
+  revokeWishlistShare: async (): Promise<void> => {
+    const res = await fetch(`${API_BASE}/api/shares/wishlist`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    });
+    if (!res.ok && res.status !== 204) {
+      throw new Error(`Erreur HTTP ${res.status}`);
+    }
+  },
+
+  getPublicWishlist: async (token: string): Promise<PublicWishlistResponse> => {
+    const res = await fetch(`${API_BASE}/api/public/wishlist/${encodeURIComponent(token)}`);
+    if (!res.ok) {
+      throw new Error(res.status === 404 ? 'Ce lien de partage est introuvable ou a été révoqué.' : `Erreur HTTP ${res.status}`);
+    }
+    return (await res.json()) as PublicWishlistResponse;
+  },
+
+  reservePublicWishlistItem: async (token: string, wishlistId: string, reservedBy?: string): Promise<void> => {
+    const res = await fetch(
+      `${API_BASE}/api/public/wishlist/${encodeURIComponent(token)}/reserve/${encodeURIComponent(wishlistId)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reservedBy: reservedBy?.trim() || null }),
+      }
+    );
+    if (!res.ok) {
+      let msg = `Erreur HTTP ${res.status}`;
+      try {
+        const err = (await res.json()) as { error?: string };
+        if (err.error) msg = err.error;
+      } catch {
+        // ignore
+      }
+      throw new Error(msg);
+    }
+  },
+
+  unreservePublicWishlistItem: async (token: string, wishlistId: string): Promise<void> => {
+    const res = await fetch(
+      `${API_BASE}/api/public/wishlist/${encodeURIComponent(token)}/reserve/${encodeURIComponent(wishlistId)}`,
+      { method: 'DELETE' }
+    );
     if (!res.ok && res.status !== 204) {
       throw new Error(`Erreur HTTP ${res.status}`);
     }
