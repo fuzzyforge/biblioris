@@ -35,7 +35,7 @@ jobs:
           cache: maven
 
       - name: Run unit tests
-        run: mvn -f katalog-backend/pom.xml test
+        run: mvn -s .github/maven-ci-settings.xml -Daether.connector.http.retryHandler.count=5 -f katalog-backend/pom.xml test --batch-mode --no-transfer-progress
 
       - name: Build and push multi-arch image via Jib
         env:
@@ -46,7 +46,7 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             EXTRA_ARGS+=("-Djib.to.tags=${GITHUB_REF#refs/tags/}")
           fi
-          mvn -f katalog-backend/pom.xml -Pmultiarch package jib:build -DskipTests \
+          mvn -s .github/maven-ci-settings.xml -Daether.connector.http.retryHandler.count=5 -f katalog-backend/pom.xml -Pmultiarch package jib:build -DskipTests --batch-mode --no-transfer-progress \
             -Dimage.name="ghcr.io/${OWNER_LOWER}/katalog-backend:latest" \
             "${EXTRA_ARGS[@]}" \
             -Djib.to.auth.username="${{ github.actor }}" \

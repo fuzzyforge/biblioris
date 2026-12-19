@@ -27,5 +27,4 @@ jobs:
           cache: maven
 
       - name: Build
-        working-directory: katalog-backend
-        run: mvn verify --batch-mode --no-transfer-progress
+        run: mvn -s .github/maven-ci-settings.xml -Daether.connector.http.retryHandler.count=5 -f katalog-backend/pom.xml verify --batch-mode --no-transfer-progress

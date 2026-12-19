@@ -41,7 +41,7 @@ jobs:
         run: |
           BASE_URL="${{ steps.pages.outputs.base_url }}"
           BASE_URL="${BASE_URL%/}"
-          mvn -f katalog-doc/pom.xml package -Dminisite.base="${BASE_URL}"
+          mvn -s .github/maven-ci-settings.xml -Daether.connector.http.retryHandler.count=5 -f katalog-doc/pom.xml package -Dminisite.base="${BASE_URL}" --batch-mode --no-transfer-progress
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
