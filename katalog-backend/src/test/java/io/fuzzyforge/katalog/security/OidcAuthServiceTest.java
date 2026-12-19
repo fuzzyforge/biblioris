@@ -106,10 +106,34 @@ class OidcAuthServiceTest {
         assertTrue(authService.validateAndExtractSubject(tampered).isEmpty());
     }
 
+    @Test
+    void acceptsMatchingAudienceAndAzp() throws Exception {
+        final var exp = Instant.now().plusSeconds(300).getEpochSecond();
+        final var pocketIdJwt = signRawPayload("test-key",
+                "{\"iss\":\"" + issuer + "\",\"sub\":\"user-42\",\"aud\":[\"katalog-web\"],\"exp\":" + exp + "}");
+        assertEquals(Optional.of("user-42"), authService.validateAndExtractSubject(pocketIdJwt));
+
+        final var keycloakJwt = signRawPayload("test-key",
+                "{\"iss\":\"" + issuer + "\",\"sub\":\"user-42\",\"aud\":\"account\",\"azp\":\"katalog-web\",\"exp\":" + exp + "}");
+        assertEquals(Optional.of("user-42"), authService.validateAndExtractSubject(keycloakJwt));
+    }
+
+    @Test
+    void rejectsWrongAudience() throws Exception {
+        final var exp = Instant.now().plusSeconds(300).getEpochSecond();
+        final var otherAppJwt = signRawPayload("test-key",
+                "{\"iss\":\"" + issuer + "\",\"sub\":\"user-42\",\"aud\":\"other-app\",\"exp\":" + exp + "}");
+        assertTrue(authService.validateAndExtractSubject(otherAppJwt).isEmpty());
+    }
+
     private String signJwt(final String kid, final String iss, final String sub, final long exp) throws Exception {
+        return signRawPayload(kid, "{\"iss\":\"" + iss + "\",\"sub\":\"" + sub + "\",\"exp\":" + exp + "}");
+    }
+
+    private String signRawPayload(final String kid, final String rawPayload) throws Exception {
         final var enc = Base64.getUrlEncoder().withoutPadding();
         final var header = enc.encodeToString(("{\"alg\":\"RS256\",\"kid\":\"" + kid + "\"}").getBytes(StandardCharsets.UTF_8));
-        final var payload = enc.encodeToString(("{\"iss\":\"" + iss + "\",\"sub\":\"" + sub + "\",\"exp\":" + exp + "}").getBytes(StandardCharsets.UTF_8));
+        final var payload = enc.encodeToString(rawPayload.getBytes(StandardCharsets.UTF_8));
         final var signingInput = header + "." + payload;
         final var sig = Signature.getInstance("SHA256withRSA");
         sig.initSign(keyPair.getPrivate());

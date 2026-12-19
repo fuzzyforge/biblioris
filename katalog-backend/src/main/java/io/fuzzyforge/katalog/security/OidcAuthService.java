@@ -31,12 +31,15 @@ import java.security.KeyFactory;
 import java.security.PublicKey;
 import java.security.Signature;
 import java.security.spec.RSAPublicKeySpec;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Logger;
 
 /**
@@ -46,16 +49,21 @@ import java.util.logging.Logger;
 public class OidcAuthService {
 
     private static final Logger log = Logger.getLogger(OidcAuthService.class.getName());
+    private static final Duration HTTP_TIMEOUT = Duration.ofSeconds(5);
+    private static final long JWKS_REFRESH_COOLDOWN_MS = 30_000L;
 
     private final KatalogConfiguration config;
     private final JsonMapper jsonMapper;
     private final HttpClient httpClient;
     private final Map<String, PublicKey> keyCache = new ConcurrentHashMap<>();
+    private final AtomicLong lastJwksRefreshMs = new AtomicLong(0L);
 
     public OidcAuthService(final KatalogConfiguration config, final JsonMapper jsonMapper) {
         this.config = config;
         this.jsonMapper = jsonMapper;
-        this.httpClient = HttpClient.newHttpClient();
+        this.httpClient = HttpClient.newBuilder()
+                .connectTimeout(HTTP_TIMEOUT)
+                .build();
     }
 
     public boolean isEnabled() {
@@ -99,9 +107,16 @@ public class OidcAuthService {
                 return Optional.empty();
             }
 
+            final var now = Instant.now().getEpochSecond();
             final var expObj = payload.get("exp");
-            if (!(expObj instanceof Number expNum) || Instant.now().getEpochSecond() >= expNum.longValue()) {
+            if (!(expObj instanceof Number expNum) || now >= expNum.longValue()) {
                 log.warning("JWT expired");
+                return Optional.empty();
+            }
+
+            final var nbfObj = payload.get("nbf");
+            if (nbfObj instanceof Number nbfNum && now < nbfNum.longValue() - 30) {
+                log.warning("JWT not yet valid (nbf)");
                 return Optional.empty();
             }
 
@@ -109,6 +124,13 @@ public class OidcAuthService {
             final var iss = (String) payload.get("iss");
             if (expectedIssuer != null && !expectedIssuer.isBlank() && !expectedIssuer.equals(iss)) {
                 log.warning("JWT issuer mismatch: expected=" + expectedIssuer + ", actual=" + iss);
+                return Optional.empty();
+            }
+
+            final var expectedClientId = config.oidcClientId();
+            if (expectedClientId != null && !expectedClientId.isBlank()
+                    && !matchesClientAudience(payload, expectedClientId)) {
+                log.warning("JWT audience/azp mismatch for clientId=" + expectedClientId);
                 return Optional.empty();
             }
 
@@ -135,11 +157,39 @@ public class OidcAuthService {
         }
     }
 
+    private static boolean matchesClientAudience(final Map<String, Object> payload, final String expectedClientId) {
+        final var azp = payload.get("azp");
+        final var aud = payload.get("aud");
+        if (azp == null && aud == null) {
+            return true;
+        }
+        if (expectedClientId.equals(azp)) {
+            return true;
+        }
+        if (aud instanceof String audStr && expectedClientId.equals(audStr)) {
+            return true;
+        }
+        if (aud instanceof Collection<?> audList) {
+            for (final var item : audList) {
+                if (expectedClientId.equals(item)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private PublicKey findPublicKey(final String kid) {
         if (kid != null && keyCache.containsKey(kid)) {
             return keyCache.get(kid);
         }
-        refreshJwks();
+        final long nowMs = System.currentTimeMillis();
+        final long lastMs = lastJwksRefreshMs.get();
+        if (keyCache.isEmpty() || nowMs - lastMs >= JWKS_REFRESH_COOLDOWN_MS) {
+            if (lastJwksRefreshMs.compareAndSet(lastMs, nowMs)) {
+                refreshJwks();
+            }
+        }
         if (kid != null) {
             return keyCache.get(kid);
         }
@@ -153,7 +203,11 @@ public class OidcAuthService {
             if (jwksUrl == null || jwksUrl.isBlank()) {
                 return;
             }
-            final var req = HttpRequest.newBuilder().uri(URI.create(jwksUrl)).GET().build();
+            final var req = HttpRequest.newBuilder()
+                    .uri(URI.create(jwksUrl))
+                    .timeout(HTTP_TIMEOUT)
+                    .GET()
+                    .build();
             final var resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
             if (resp.statusCode() != 200) {
                 log.warning("JWKS fetch failed with status " + resp.statusCode());
@@ -201,6 +255,7 @@ public class OidcAuthService {
                     : config.oidcIssuer();
             final var req = HttpRequest.newBuilder()
                     .uri(URI.create(base + "/.well-known/openid-configuration"))
+                    .timeout(HTTP_TIMEOUT)
                     .GET()
                     .build();
             final var resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());

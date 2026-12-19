@@ -18,6 +18,7 @@ package io.fuzzyforge.katalog.endpoint;
 
 import io.fuzzyforge.katalog.model.MediaCollection;
 import io.fuzzyforge.katalog.persistence.CollectionEntity;
+import io.fuzzyforge.katalog.persistence.CollectionItemEntity;
 import io.fuzzyforge.katalog.repository.CollectionRepository;
 import io.fuzzyforge.katalog.security.OidcAuthService;
 import io.yupiik.fusion.framework.api.scope.ApplicationScoped;
@@ -27,6 +28,7 @@ import io.yupiik.fusion.http.server.api.Response;
 import io.yupiik.fusion.json.JsonMapper;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @ApplicationScoped
 public class CollectionEndpoint {
@@ -51,11 +53,17 @@ public class CollectionEndpoint {
         if (userIdOpt.isEmpty()) {
             return unauthorized();
         }
-        final var list = collectionRepository.findAllByUserId(userIdOpt.get())
+        final var userId = userIdOpt.get();
+        final var bookIdsByCollection = collectionRepository.findAllItemsByUserId(userId)
+                .stream()
+                .collect(Collectors.groupingBy(
+                        CollectionItemEntity::collectionId,
+                        Collectors.mapping(CollectionItemEntity::bookId, Collectors.toList())));
+        final var list = collectionRepository.findAllByUserId(userId)
                 .stream()
                 .map(c -> new MediaCollection(
                         c.id(), c.name(), c.description(), c.accentColor(),
-                        collectionRepository.findBookIds(c.id()), c.createdAt()))
+                        bookIdsByCollection.getOrDefault(c.id(), List.of()), c.createdAt()))
                 .toList();
         return Response.of()
                 .status(200)

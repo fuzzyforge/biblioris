@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Dices,
   FolderHeart,
@@ -48,12 +48,17 @@ import {
 import { DetailModal } from './components/DetailModal';
 import { MediaCover } from './components/MediaCover';
 import { loadPreferences, ProfileModal, savePreferences, type UserPreferences } from './components/ProfileModal';
-import { PublicWishlistView } from './components/PublicWishlistView';
-import { ScannerView } from './components/ScannerView';
 import { SearchView } from './components/SearchView';
 import { SeriesView } from './components/SeriesView';
 import { ShareWishlistModal } from './components/ShareWishlistModal';
 import { SurpriseModal } from './components/SurpriseModal';
+
+const ScannerView = lazy(() =>
+  import('./components/ScannerView').then((m) => ({ default: m.ScannerView }))
+);
+const PublicWishlistView = lazy(() =>
+  import('./components/PublicWishlistView').then((m) => ({ default: m.PublicWishlistView }))
+);
 import {
   MEDIA_LABELS,
   SOURCE_LABELS,
@@ -78,7 +83,11 @@ export function App() {
   }, []);
 
   if (publicShareToken) {
-    return <PublicWishlistView token={publicShareToken} />;
+    return (
+      <Suspense fallback={<div className="app"><div className="empty">Chargement…</div></div>}>
+        <PublicWishlistView token={publicShareToken} />
+      </Suspense>
+    );
   }
 
   return <AuthenticatedApp />;
@@ -115,9 +124,17 @@ function AuthenticatedApp() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(() => getAccessToken());
 
+  const toastTimerRef = useRef<number | null>(null);
+
   const notify = useCallback((text: string, isError = false) => {
     setToast({ text, isError });
-    window.setTimeout(() => setToast(null), 3500);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 3500);
   }, []);
 
   const refresh = useCallback(async () => {
@@ -710,14 +727,16 @@ function AuthenticatedApp() {
               onError={(msg) => notify(msg, true)}
             />
           ) : (
-            <ScannerView
-              defaultType={preferences.defaultScannerType}
-              onAdded={async (msg) => {
-                notify(msg);
-                await refresh();
-              }}
-              onError={(msg) => notify(msg, true)}
-            />
+            <Suspense fallback={<div className="empty">Chargement du scanner…</div>}>
+              <ScannerView
+                defaultType={preferences.defaultScannerType}
+                onAdded={async (msg) => {
+                  notify(msg);
+                  await refresh();
+                }}
+                onError={(msg) => notify(msg, true)}
+              />
+            </Suspense>
           )}
         </div>
       )}

@@ -20,6 +20,7 @@ import io.fuzzyforge.katalog.lookup.MediaParsers;
 import io.fuzzyforge.katalog.lookup.MediaSearchQuery;
 import io.fuzzyforge.katalog.model.BarcodeCheckResult;
 import io.fuzzyforge.katalog.model.Book;
+import io.fuzzyforge.katalog.model.ErrorResponse;
 import io.fuzzyforge.katalog.model.MediaType;
 import io.fuzzyforge.katalog.persistence.BookEntity;
 import io.fuzzyforge.katalog.repository.BookRepository;
@@ -276,7 +277,7 @@ public class BookEndpoint {
                 .orElse(Response.of()
                         .status(404)
                         .header("Content-Type", "application/json")
-                        .body("{\"error\":\"Élément non trouvé pour le code-barres: " + barcode + "\"}")
+                        .body(jsonMapper.toString(new ErrorResponse("Élément non trouvé pour le code-barres: " + barcode)))
                         .build());
     }
 
@@ -308,7 +309,7 @@ public class BookEndpoint {
                 .orElse(Response.of()
                         .status(404)
                         .header("Content-Type", "application/json")
-                        .body("{\"error\":\"Élément non trouvé pour le code-barres: " + barcode + "\"}")
+                        .body(jsonMapper.toString(new ErrorResponse("Élément non trouvé pour le code-barres: " + barcode)))
                         .build());
     }
 

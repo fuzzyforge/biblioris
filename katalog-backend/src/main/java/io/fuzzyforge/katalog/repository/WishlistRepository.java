@@ -93,6 +93,14 @@ public class WishlistRepository {
                 database.update(connection, item));
     }
 
+    public boolean reserveIfUnreserved(final String userId, final String wishlistId, final String reservedBy) {
+        return txMgr.write(connection ->
+                database.execute(connection,
+                        "UPDATE wishlist SET reserved_by = ?, reserved_at = NOW() " +
+                                "WHERE id = ? AND user_id = ? AND (reserved_by IS NULL OR reserved_by = '')",
+                        b -> b.bind(reservedBy).bind(wishlistId).bind(userId)) > 0);
+    }
+
     public void delete(final String userId, final String id) {
         txMgr.write(connection -> {
             database.execute(connection, queries.deleteByUserAndId(), b -> b.bind(userId).bind(id));

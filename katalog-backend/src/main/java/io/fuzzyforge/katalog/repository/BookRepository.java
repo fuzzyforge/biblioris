@@ -60,6 +60,13 @@ public class BookRepository {
                 database.findAll(connection, BookEntity.class));
     }
 
+    public List<BookEntity> findAllInUserWishlist(final String userId) {
+        return txMgr.read(connection ->
+                database.query(connection, BookEntity.class,
+                        "SELECT b.* FROM books b JOIN wishlist w ON w.book_id = b.id WHERE w.user_id = ?",
+                        b -> b.bind(userId)));
+    }
+
     // BookRepository
     public Optional<BookEntity> findById(final String id) {
         return txMgr.read(connection ->

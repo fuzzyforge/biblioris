@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS user_books (
     UNIQUE (user_id, book_id)
 );
 
+CREATE INDEX IF NOT EXISTS idx_user_books_book_id ON user_books(book_id);
+
 CREATE TABLE IF NOT EXISTS wishlist (
     id          VARCHAR(36)  PRIMARY KEY,
     user_id     VARCHAR(128) NOT NULL DEFAULT 'local',
@@ -37,6 +39,8 @@ CREATE TABLE IF NOT EXISTS wishlist (
     added_at    TIMESTAMP    NOT NULL DEFAULT NOW(),
     UNIQUE (user_id, book_id)
 );
+
+CREATE INDEX IF NOT EXISTS idx_wishlist_user_id ON wishlist(user_id);
 
 CREATE TABLE IF NOT EXISTS user_shares (
     id           VARCHAR(36)  PRIMARY KEY,

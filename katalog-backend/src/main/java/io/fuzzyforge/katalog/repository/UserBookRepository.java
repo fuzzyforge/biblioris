@@ -50,6 +50,7 @@ public class UserBookRepository {
                 database.execute(connection, "ALTER TABLE user_books ADD COLUMN IF NOT EXISTS location VARCHAR(255)", b -> {});
                 database.execute(connection, "ALTER TABLE user_books ADD COLUMN IF NOT EXISTS loaned_to VARCHAR(128)", b -> {});
                 database.execute(connection, "ALTER TABLE user_books ADD COLUMN IF NOT EXISTS loaned_at TIMESTAMP", b -> {});
+                database.execute(connection, "CREATE INDEX IF NOT EXISTS idx_user_books_book_id ON user_books(book_id)", b -> {});
                 return null;
             });
         } catch (final RuntimeException e) {

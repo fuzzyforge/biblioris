@@ -102,6 +102,15 @@ public class CollectionRepository {
         });
     }
 
+    public List<CollectionItemEntity> findAllItemsByUserId(final String userId) {
+        return txMgr.read(connection ->
+                database.query(connection, CollectionItemEntity.class,
+                        "SELECT ci.* FROM collection_items ci " +
+                                "JOIN collections c ON c.id = ci.collection_id " +
+                                "WHERE c.user_id = ?",
+                        b -> b.bind(userId)));
+    }
+
     public List<String> findBookIds(final String collectionId) {
         return txMgr.read(connection ->
                 database.query(connection, CollectionItemEntity.class,

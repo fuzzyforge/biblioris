@@ -16,9 +16,11 @@
 
 package io.fuzzyforge.katalog.endpoint;
 
+import io.fuzzyforge.katalog.model.ErrorResponse;
 import io.fuzzyforge.katalog.model.PublicWishlistItem;
 import io.fuzzyforge.katalog.model.PublicWishlistResponse;
 import io.fuzzyforge.katalog.model.ReserveRequest;
+import io.fuzzyforge.katalog.model.ReserveResponse;
 import io.fuzzyforge.katalog.model.ShareLink;
 import io.fuzzyforge.katalog.persistence.BookEntity;
 import io.fuzzyforge.katalog.persistence.UserShareEntity;
@@ -33,7 +35,6 @@ import io.yupiik.fusion.http.server.api.Request;
 import io.yupiik.fusion.http.server.api.Response;
 import io.yupiik.fusion.json.JsonMapper;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -130,7 +131,7 @@ public class ShareEndpoint {
                     .build();
         }
         final var share = shareOpt.get();
-        final var booksById = bookRepository.findAll().stream()
+        final var booksById = bookRepository.findAllInUserWishlist(share.userId()).stream()
                 .collect(Collectors.toMap(BookEntity::id, Function.identity(), (a, b) -> a));
         final var items = new ArrayList<PublicWishlistItem>();
         for (final var w : wishlistRepository.findAllByUserId(share.userId())) {
@@ -170,21 +171,18 @@ public class ShareEndpoint {
             return Response.of().status(404).header("Content-Type", "application/json")
                     .body("{\"error\":\"Souhait introuvable\"}").build();
         }
-        final var current = itemOpt.get();
-        if (current.reservedBy() != null && !current.reservedBy().isBlank()) {
-            return Response.of().status(409).header("Content-Type", "application/json")
-                    .body("{\"error\":\"Ce cadeau est déjà réservé !\"}").build();
-        }
         final var reserver = body != null && body.reservedBy() != null && !body.reservedBy().isBlank()
                 ? body.reservedBy().trim()
                 : "Un proche";
-        wishlistRepository.update(new WishlistEntity(
-                current.id(), current.userId(), current.bookId(),
-                reserver, LocalDateTime.now(), current.addedAt()));
+        final var reserved = wishlistRepository.reserveIfUnreserved(shareOpt.get().userId(), wishlistId, reserver);
+        if (!reserved) {
+            return Response.of().status(409).header("Content-Type", "application/json")
+                    .body(jsonMapper.toString(new ErrorResponse("Ce cadeau est déjà réservé !"))).build();
+        }
         return Response.of()
                 .status(200)
                 .header("Content-Type", "application/json")
-                .body("{\"reserved\":true,\"reservedBy\":\"" + reserver.replace("\"", "") + "\"}")
+                .body(jsonMapper.toString(new ReserveResponse(true, reserver)))
                 .build();
     }
 

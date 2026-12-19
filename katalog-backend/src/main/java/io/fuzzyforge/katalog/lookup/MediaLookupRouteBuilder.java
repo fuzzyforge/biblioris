@@ -254,11 +254,15 @@ public class MediaLookupRouteBuilder extends RouteBuilder {
                 .process(exchange -> {
                     final var q = exchange.getIn().getHeader(HEADER_SEARCH_QUERY, MediaSearchQuery.class);
                     @SuppressWarnings("unchecked")
-                    final var googleResults = (java.util.List<Book>) internalProducer.requestBodyAndHeader(
-                            "direct:search-google-books", null, HEADER_SEARCH_QUERY, q, java.util.List.class);
+                    final var googleFuture = java.util.concurrent.CompletableFuture.supplyAsync(() ->
+                            (java.util.List<Book>) internalProducer.requestBodyAndHeader(
+                                    "direct:search-google-books", null, HEADER_SEARCH_QUERY, q, java.util.List.class));
                     @SuppressWarnings("unchecked")
-                    final var olResults = (java.util.List<Book>) internalProducer.requestBodyAndHeader(
-                            "direct:search-openlibrary", null, HEADER_SEARCH_QUERY, q, java.util.List.class);
+                    final var olFuture = java.util.concurrent.CompletableFuture.supplyAsync(() ->
+                            (java.util.List<Book>) internalProducer.requestBodyAndHeader(
+                                    "direct:search-openlibrary", null, HEADER_SEARCH_QUERY, q, java.util.List.class));
+                    final var googleResults = googleFuture.join();
+                    final var olResults = olFuture.join();
                     var merged = MediaParsers.mergeSearchResults(
                             googleResults != null ? googleResults : java.util.List.of(),
                             olResults != null ? olResults : java.util.List.of(),

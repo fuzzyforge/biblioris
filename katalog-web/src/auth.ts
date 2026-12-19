@@ -66,16 +66,24 @@ export function getAccessToken(): string | null {
   return sessionStorage.getItem(TOKEN_KEY);
 }
 
-export function getUsernameFromToken(token: string | null): string | null {
-  if (!token) return null;
+function decodeJwtPayload<T>(token: string): T | null {
   try {
-    const payload = token.split('.')[1];
-    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
-    const claims = JSON.parse(json) as { preferred_username?: string; email?: string; sub?: string };
-    return claims.preferred_username ?? claims.email ?? claims.sub ?? null;
+    const part = token.split('.')[1];
+    if (!part) return null;
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const bytes = Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
+    const json = new TextDecoder().decode(bytes);
+    return JSON.parse(json) as T;
   } catch {
     return null;
   }
+}
+
+export function getUsernameFromToken(token: string | null): string | null {
+  if (!token) return null;
+  const claims = decodeJwtPayload<{ preferred_username?: string; email?: string; sub?: string }>(token);
+  return claims ? (claims.preferred_username ?? claims.email ?? claims.sub ?? null) : null;
 }
 
 export async function fetchAuthConfig(): Promise<AuthConfig> {
@@ -214,13 +222,8 @@ export function clearSession(): void {
 
 function isTokenUnexpired(token: string | null): boolean {
   if (!token) return false;
-  try {
-    const payload = token.split('.')[1];
-    const claims = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: number };
-    return typeof claims.exp === 'number' && claims.exp * 1000 > Date.now();
-  } catch {
-    return false;
-  }
+  const claims = decodeJwtPayload<{ exp?: number }>(token);
+  return typeof claims?.exp === 'number' && claims.exp * 1000 > Date.now();
 }
 
 export async function logout(config: AuthConfig): Promise<void> {
