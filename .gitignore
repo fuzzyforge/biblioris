@@ -2,26 +2,42 @@
 target/
 *.class
 *.jar
+*.war
+*.ear
+hs_err_pid*
+replay_pid*
 
-# Node / Expo
+# Node / TypeScript / Vite
 node_modules/
-.expo/
 dist/
 build/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
 
-# IntelliJ
+# Docker / Archives
+*.tar
+*.tar.gz
+
+# Backups / Dumps
+backup-*.sql
+*.sql.gz
+
+# IDE / Editors / AI tools
 .idea/
 *.iml
 out/
-
-# VSCode
 .vscode/
+.claude/
+*.swp
+*~
 
 # OS
 .DS_Store
 Thumbs.db
 
-# Env
+# Environment & Secrets
 .env
-.env.local
+.env.*
+!.env.example
 .sdkmanrc
