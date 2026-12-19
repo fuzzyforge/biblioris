@@ -1,0 +1,41 @@
+name: Rapport de bug
+description: Signaler un dysfonctionnement dans Biblioris (backend, PWA, scanner, SSO, déploiement)
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description du bug
+      description: Décrivez clairement le problème rencontré.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Étapes pour reproduire
+      placeholder: |
+        1. Aller dans ...
+        2. Scanner le code-barres ...
+        3. Constater l'erreur ...
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Composant concerné
+      options:
+        - Backend (API / Apache Camel)
+        - Frontend PWA (UI / Scanner)
+        - Authentification (Pocket ID / Keycloak)
+        - Déploiement (Docker / Raspberry Pi)
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environnement
+      placeholder: |
+        - Navigateur / OS (ex. Chrome Android 15, Firefox Linux)
+        - Déploiement (local demo / Raspberry Pi / autre)
+        - Logs éventuels (sans secrets)

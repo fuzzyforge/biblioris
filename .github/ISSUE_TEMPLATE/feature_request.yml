@@ -1,0 +1,18 @@
+name: Proposition de fonctionnalité
+description: Suggérer une amélioration ou une nouvelle source d'enrichissement pour Biblioris
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Besoin / cas d'usage
+      description: Quel problème cette fonctionnalité résout-elle ?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Solution envisagée
+      description: Comment imaginez-vous cette fonctionnalité ?
+    validations:
+      required: false
