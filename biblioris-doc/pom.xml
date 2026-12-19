@@ -13,7 +13,7 @@
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <yupiik-tools.version>1.2.3</yupiik-tools.version>
+        <yupiik-tools.version>1.3.1</yupiik-tools.version>
         <minisite.base>https://fuzzyforge.github.io/biblioris</minisite.base>
     </properties>
 
@@ -38,6 +38,26 @@
                     <generateIndex>true</generateIndex>
                     <generateSiteMap>true</generateSiteMap>
                     <templateAddLeftMenu>true</templateAddLeftMenu>
+                    <attributes>
+                        <minisite-menu-1>/getting-started.html</minisite-menu-1>
+                        <minisite-menu-1-title>Démarrage rapide</minisite-menu-1-title>
+                        <minisite-menu-1-icon>fas fa-rocket</minisite-menu-1-icon>
+                        <minisite-menu-2>/architecture.html</minisite-menu-2>
+                        <minisite-menu-2-title>Architecture</minisite-menu-2-title>
+                        <minisite-menu-2-icon>fas fa-sitemap</minisite-menu-2-icon>
+                        <minisite-menu-3>/authentication.html</minisite-menu-3>
+                        <minisite-menu-3-title>Authentification &amp; SSO</minisite-menu-3-title>
+                        <minisite-menu-3-icon>fas fa-lock</minisite-menu-3-icon>
+                        <minisite-menu-4>/api.html</minisite-menu-4>
+                        <minisite-menu-4-title>API REST</minisite-menu-4-title>
+                        <minisite-menu-4-icon>fas fa-code</minisite-menu-4-icon>
+                        <minisite-menu-5>/deployment-pi.html</minisite-menu-5>
+                        <minisite-menu-5-title>Déploiement Pi &amp; Prod</minisite-menu-5-title>
+                        <minisite-menu-5-icon>fas fa-server</minisite-menu-5-icon>
+                        <minisite-menu-6>/cicd.html</minisite-menu-6>
+                        <minisite-menu-6-title>CI/CD &amp; Docs</minisite-menu-6-title>
+                        <minisite-menu-6-icon>fas fa-cogs</minisite-menu-6-icon>
+                    </attributes>
                 </configuration>
                 <executions>
                     <execution>
