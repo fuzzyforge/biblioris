@@ -50,13 +50,13 @@ fi
 
 if docker ps --format '{{.Names}}' | grep -qx 'katalog-pocket-id'; then
   PID_BACKUP_FILE="$BACKUP_DIR/pocket-id-${STAMP}.tar.gz"
-  docker exec katalog-pocket-id tar czf - -C /app/data . > "$PID_BACKUP_FILE"
+  docker cp katalog-pocket-id:/app/data - | gzip > "$PID_BACKUP_FILE"
   echo "    Pocket ID sauvegarde  : $PID_BACKUP_FILE ($(du -h "$PID_BACKUP_FILE" | cut -f1))"
 fi
 
 # Rotation : conserver les N sauvegardes les plus recentes par type
 for prefix in postgres pocket-id; do
-  ls -1t "$BACKUP_DIR"/${prefix}-* 2>/dev/null | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm -f
+  (ls -1t "$BACKUP_DIR"/${prefix}-* 2>/dev/null || true) | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm -f
 done
 
 echo "==> [2/5] Mise a jour du depot Git..."
