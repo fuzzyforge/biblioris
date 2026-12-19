@@ -67,25 +67,31 @@ export const api = {
     return handleJson<SourceInfo[]>(res);
   },
 
-  searchCatalog: async (params: {
-    q?: string;
-    author?: string;
-    year?: string;
-    genre?: string;
-    lang?: string;
-    type?: MediaType | '';
-    limit?: number;
-  }): Promise<MediaItem[]> => {
+  searchCatalog: async (
+    params: {
+      q?: string;
+      author?: string;
+      year?: string;
+      genre?: string;
+      lang?: string;
+      source?: string;
+      type?: MediaType | '';
+      limit?: number;
+    },
+    signal?: AbortSignal
+  ): Promise<MediaItem[]> => {
     const qs = new URLSearchParams();
     if (params.q?.trim()) qs.set('q', params.q.trim());
     if (params.author?.trim()) qs.set('author', params.author.trim());
     if (params.year?.trim()) qs.set('year', params.year.trim());
     if (params.genre?.trim()) qs.set('genre', params.genre.trim());
     if (params.lang?.trim()) qs.set('lang', params.lang.trim());
+    if (params.source?.trim()) qs.set('source', params.source.trim());
     if (params.type) qs.set('type', params.type);
     if (params.limit) qs.set('limit', String(params.limit));
     const res = await fetch(`${API_BASE}/api/books/search?${qs.toString()}`, {
       headers: authHeaders(),
+      signal,
     });
     return handleJson<MediaItem[]>(res);
   },

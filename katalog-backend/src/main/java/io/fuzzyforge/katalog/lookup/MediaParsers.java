@@ -801,6 +801,16 @@ public final class MediaParsers {
             final MediaType requestedType,
             final boolean isMusic,
             final JsonMapper jsonMapper) {
+        return parseItunesSearch(json, requestedType, isMusic, null, jsonMapper);
+    }
+
+    @SuppressWarnings("unchecked")
+    public static List<Book> parseItunesSearch(
+            final String json,
+            final MediaType requestedType,
+            final boolean isMusic,
+            final String requiredLang,
+            final JsonMapper jsonMapper) {
         if (json == null || json.isBlank()) {
             return List.of();
         }
@@ -826,6 +836,10 @@ public final class MediaParsers {
                     coverUrl = coverUrl.replace("100x100bb", "600x600bb");
                 }
                 final var summary = truncateSummary(item.get("description") instanceof String s ? s : null);
+                if (!isMusic && requiredLang != null && !requiredLang.isBlank()
+                        && !matchesLanguage((title + " " + (summary != null ? summary : "")), requiredLang)) {
+                    continue;
+                }
                 final var rawGenres = new ArrayList<String>();
                 if (item.get("genres") instanceof List<?> gList) {
                     for (final var g : gList) {
@@ -951,6 +965,34 @@ public final class MediaParsers {
         } catch (final Exception e) {
             return List.of();
         }
+    }
+
+    static boolean matchesLanguage(final String text, final String iso2) {
+        if (text == null || text.isBlank() || iso2 == null || iso2.isBlank()) {
+            return true;
+        }
+        final var lower = " " + text.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}]+", " ") + " ";
+        final int frScore = countHits(lower, " le ", " la ", " les ", " des ", " une ", " dans ", " avec ", " pour ", " qui ", " est ", " sans ", " sur ", " par ", " aux ");
+        final int enScore = countHits(lower, " the ", " and ", " with ", " without ", " from ", " that ", " this ", " his ", " her ", " into ", " when ", " what ");
+        final int deScore = countHits(lower, " der ", " die ", " das ", " und ", " ein ", " eine ", " mit ", " von ", " dem ", " den ", " sich ", " auf ", " ist ", " bd ");
+        final int esScore = countHits(lower, " el ", " los ", " las ", " una ", " con ", " por ", " para ", " del ", " que ", " como ");
+        return switch (iso2) {
+            case "fr" -> frScore > 0 && frScore >= enScore && frScore >= deScore;
+            case "en" -> enScore > 0 && enScore >= frScore && enScore >= deScore;
+            case "de" -> deScore > 0 && deScore >= frScore && deScore >= enScore;
+            case "es" -> esScore > 0 && esScore >= enScore && esScore >= deScore;
+            default -> true;
+        };
+    }
+
+    private static int countHits(final String paddedLower, final String... markers) {
+        int count = 0;
+        for (final var m : markers) {
+            if (paddedLower.contains(m)) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private static List<String> textValues(final org.w3c.dom.Element el, final String localName) {

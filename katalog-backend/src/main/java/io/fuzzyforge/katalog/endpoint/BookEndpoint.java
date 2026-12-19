@@ -174,6 +174,7 @@ public class BookEndpoint {
         final var yearParam = request.parameter("year");
         final var limitParam = request.parameter("limit");
         final var lang = request.parameter("lang");
+        final var source = request.parameter("source");
         final var type = MediaType.fromStringOrNull(request.parameter("type"));
 
         Integer year = null;
@@ -201,7 +202,9 @@ public class BookEndpoint {
                     .body("{\"error\":\"Renseignez au moins un critère (q, author, genre ou year)\"}")
                     .build();
         }
-        final var results = bookLookupService.search(query);
+        final var results = source != null && !source.isBlank()
+                ? bookLookupService.searchSingleSource(source.trim(), query)
+                : bookLookupService.search(query);
         return Response.of()
                 .status(200)
                 .header("Content-Type", "application/json")

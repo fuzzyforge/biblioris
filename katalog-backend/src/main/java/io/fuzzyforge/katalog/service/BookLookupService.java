@@ -36,17 +36,25 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 
 @ApplicationScoped
 public class BookLookupService {
 
     private static final Logger log = Logger.getLogger(BookLookupService.class.getName());
+    private static final long SEARCH_CACHE_TTL_MS = 10 * 60 * 1000L;
+    private static final int SEARCH_CACHE_MAX_SIZE = 100;
+
+    private record CachedSearch(List<Book> results, long expiresAtMs) {}
+    private record SourceCacheKey(String source, MediaSearchQuery query) {}
 
     private final CamelContext camelContext;
     private final ProducerTemplate producerTemplate;
     private final KatalogConfiguration config;
     private final List<CustomSourceDefinition> customSources;
+    private final Map<MediaSearchQuery, CachedSearch> searchCache = new ConcurrentHashMap<>();
+    private final Map<SourceCacheKey, CachedSearch> singleSourceCache = new ConcurrentHashMap<>();
 
     public BookLookupService(final JsonMapper jsonMapper, final KatalogConfiguration config) {
         this.config = config;
@@ -114,11 +122,76 @@ public class BookLookupService {
         if (searchQuery == null || searchQuery.isEmpty()) {
             return List.of();
         }
-        log.info("Camel search q=" + searchQuery.query() + ", author=" + searchQuery.author()
-                + ", year=" + searchQuery.year() + ", genre=" + searchQuery.genre() + ", type=" + searchQuery.type());
+        final var key = searchQuery.normalized();
+        final var now = System.currentTimeMillis();
+        final var cached = searchCache.get(key);
+        if (cached != null && cached.expiresAtMs() > now) {
+            return cached.results();
+        }
+        log.info("Camel search q=" + key.query() + ", author=" + key.author()
+                + ", year=" + key.year() + ", genre=" + key.genre() + ", lang=" + key.lang() + ", type=" + key.type());
         final var results = (List<Book>) producerTemplate.requestBody(
-                MediaLookupRouteBuilder.DIRECT_SEARCH_MEDIA, searchQuery, List.class);
-        return results != null ? results : List.of();
+                MediaLookupRouteBuilder.DIRECT_SEARCH_MEDIA, key, List.class);
+        final var safeResults = results != null ? results : List.<Book>of();
+        if (!safeResults.isEmpty()) {
+            if (searchCache.size() >= SEARCH_CACHE_MAX_SIZE) {
+                searchCache.entrySet().removeIf(e -> e.getValue().expiresAtMs() <= now);
+                if (searchCache.size() >= SEARCH_CACHE_MAX_SIZE) {
+                    searchCache.clear();
+                }
+            }
+            searchCache.put(key, new CachedSearch(safeResults, now + SEARCH_CACHE_TTL_MS));
+        }
+        return safeResults;
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<Book> searchSingleSource(final String sourceId, final MediaSearchQuery searchQuery) {
+        if (sourceId == null || sourceId.isBlank() || searchQuery == null || searchQuery.isEmpty()) {
+            return List.of();
+        }
+        final var normalizedSource = sourceId.trim().toLowerCase(java.util.Locale.ROOT);
+        final var key = searchQuery.normalized();
+        final var cacheKey = new SourceCacheKey(normalizedSource, key);
+        final var now = System.currentTimeMillis();
+        final var cached = singleSourceCache.get(cacheKey);
+        if (cached != null && cached.expiresAtMs() > now) {
+            return cached.results();
+        }
+
+        final String endpoint = switch (normalizedSource) {
+            case "bnf" -> "direct:search-bnf";
+            case "itunes" -> key.type() != null && key.type().isMusic()
+                    ? "direct:search-itunes-music"
+                    : "direct:search-itunes-books";
+            case "itunes-music" -> "direct:search-itunes-music";
+            case "google-books" -> "direct:search-google-books";
+            case "openlibrary" -> "direct:search-openlibrary";
+            case "musicbrainz" -> "direct:search-musicbrainz-only";
+            default -> customSources.stream()
+                    .anyMatch(s -> s.id().equalsIgnoreCase(normalizedSource)
+                            && s.search() != null && s.search().isConfigured())
+                    ? "direct:custom-search-" + normalizedSource
+                    : null;
+        };
+        if (endpoint == null) {
+            return List.of();
+        }
+
+        final var raw = (List<Book>) producerTemplate.requestBodyAndHeader(
+                endpoint, null, MediaLookupRouteBuilder.HEADER_SEARCH_QUERY, key, List.class);
+        final var filtered = MediaParsers.mergeSearchResults(
+                raw != null ? raw : List.of(), List.of(), key.year(), key.clampedLimit());
+        if (!filtered.isEmpty()) {
+            if (singleSourceCache.size() >= SEARCH_CACHE_MAX_SIZE * 2) {
+                singleSourceCache.entrySet().removeIf(e -> e.getValue().expiresAtMs() <= now);
+                if (singleSourceCache.size() >= SEARCH_CACHE_MAX_SIZE * 2) {
+                    singleSourceCache.clear();
+                }
+            }
+            singleSourceCache.put(cacheKey, new CachedSearch(filtered, now + SEARCH_CACHE_TTL_MS));
+        }
+        return filtered;
     }
 
     @Destroy

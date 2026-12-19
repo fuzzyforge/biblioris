@@ -384,8 +384,22 @@ class MediaLookupRouteTest {
                       "artistName": "Scott Snyder & Nick Dragotta",
                       "releaseDate": "2024-10-09T07:00:00Z",
                       "artworkUrl100": "https://is1-ssl.mzstatic.com/image/thumb/100x100bb.jpg",
-                      "description": "<p>Un nouveau Batman sans fortune ni manoir.</p>",
+                      "description": "<p>Un nouveau Batman sans fortune ni manoir dans la ville de Gotham.</p>",
                       "genres": ["Comics & Graphic Novels", "Superheroes"]
+                    },
+                    {
+                      "trackId": 998878,
+                      "trackName": "Absolute Batman - Bd. 6",
+                      "artistName": "Scott Snyder",
+                      "releaseDate": "2026-01-01T00:00:00Z",
+                      "description": "DER JOKER: MYTHOS UND MONSTER. Im Absolute-Universum geht der ohne Vermögen aufgewachsene Bruce Wayne mit Alfred gegen die Gang vor."
+                    },
+                    {
+                      "trackId": 998879,
+                      "trackName": "Absolute Batman #2",
+                      "artistName": "Scott Snyder",
+                      "releaseDate": "2024-11-01T00:00:00Z",
+                      "description": "Without the mansion, without the money, without the butler, what is left is the Absolute Dark Knight!"
                     }
                   ]
                 }
@@ -415,15 +429,21 @@ class MediaLookupRouteTest {
         final var results = service.search(new MediaSearchQuery("Absolute Batman", null, null, null, MediaType.COMICS, "fr", 10));
 
         assertEquals(2, results.size());
-        assertEquals("Absolute Batman (2024-) #1", results.get(0).title());
-        assertEquals("itunes", results.get(0).source());
-        assertEquals("https://is1-ssl.mzstatic.com/image/thumb/600x600bb.jpg", results.get(0).coverUrl());
-        assertTrue(results.get(0).summary().contains("nouveau Batman"));
+        // En lang=fr, la BnF (éditions VF officielles) passe en premier, puis Apple Books en complément
+        assertEquals("Absolute Batman : Le zoo", results.get(0).title());
+        assertEquals("bnf", results.get(0).source());
+        assertEquals("Urban Comics", results.get(0).publisher());
+        assertEquals("9791026829997", results.get(0).isbn());
 
-        assertEquals("Absolute Batman : Le zoo", results.get(1).title());
-        assertEquals("bnf", results.get(1).source());
-        assertEquals("Urban Comics", results.get(1).publisher());
-        assertEquals("9791026829997", results.get(1).isbn());
+        assertEquals("Absolute Batman (2024-) #1", results.get(1).title());
+        assertEquals("itunes", results.get(1).source());
+        assertEquals("https://is1-ssl.mzstatic.com/image/thumb/600x600bb.jpg", results.get(1).coverUrl());
+        assertTrue(results.get(1).summary().contains("nouveau Batman"));
+
+        // Single-source progressive search
+        final var bnfOnly = service.searchSingleSource("bnf", new MediaSearchQuery("Absolute Batman", null, null, null, MediaType.COMICS, "fr", 5));
+        assertEquals(1, bnfOnly.size());
+        assertEquals("bnf", bnfOnly.get(0).source());
     }
 
     @Test

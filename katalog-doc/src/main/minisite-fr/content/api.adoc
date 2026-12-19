@@ -18,7 +18,7 @@ Toutes les routes `/api/*` (hormis `/api/auth/config`) exigent un en-tête `Auth
 
 | `GET` | `/api/books` | Liste l'ensemble des fiches médias présentes en base.
 | `GET` | `/api/books/{id}` | Détail d'une fiche média par identifiant.
-| `GET` | `/api/books/search?q=...&author=...&year=...&genre=...&lang=...&type=...&limit=...` | Recherche multi-critères agrégée sur Google Books, Open Library et MusicBrainz (dédupliquée, avec filtre de langue, couvertures, tags et résumés).
+| `GET` | `/api/books/search?q=...&author=...&year=...&genre=...&lang=...&type=...&source=...&limit=...` | Recherche multi-critères sur Apple Books/iTunes, BnF SRU, Google Books, Open Library, MusicBrainz et sources custom (`source=` optionnel pour l'affichage progressif et l'auto-complétion).
 | `GET` | `/api/books/check/{code}?type=...` | Vérification Mode Magasin : retourne `IN_LIBRARY`, `IN_WISHLIST`, `AVAILABLE` ou `NOT_FOUND`, plus `ownedByOthersCount` et un lookup Camel si inconnu.
 | `GET` | `/api/books/lookup/{code}?type=BOOK\|BD\|COMICS\|CD\|VINYL` | Interroge les routes Apache Camel (BnF / Open Library / Google Books / MusicBrainz / Discogs) sans persister.
 | `POST` | `/api/books/isbn/{code}?type=...` | Recherche via Camel puis enregistre la fiche dans le catalogue (idempotent si déjà présente).

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Heart,
@@ -27,7 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../api';
-import { MEDIA_LABELS, SOURCE_LABELS, type MediaItem, type MediaType } from '../types';
+import { MEDIA_LABELS, SOURCE_LABELS, type MediaItem, type MediaType, type SourceInfo } from '../types';
 import { MediaCover } from './MediaCover';
 
 interface SearchViewProps {
@@ -38,6 +38,8 @@ interface SearchViewProps {
   onAdded: (message: string) => void;
   onError: (message: string) => void;
 }
+
+type SourceLoadState = 'loading' | 'done' | 'error';
 
 const MEDIA_TYPES: MediaType[] = ['BOOK', 'BD', 'COMICS', 'CD', 'VINYL'];
 
@@ -63,6 +65,42 @@ const QUICK_GENRES: { label: string; genre: string; type?: MediaType }[] = [
   { label: 'Jazz', genre: 'jazz', type: 'VINYL' },
 ];
 
+function dedupeKey(item: MediaItem): string {
+  const cleanIsbn = item.isbn?.replace(/[\s-]+/g, '') ?? '';
+  if (/^(978|979)\d{10}$/.test(cleanIsbn) || /^\d{9}[\dX]$/.test(cleanIsbn)) {
+    return `isbn:${cleanIsbn}`;
+  }
+  const t = item.title.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const a = (item.author ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return `ta:${t}|${a}`;
+}
+
+function mergeProgressive(existing: MediaItem[], incoming: MediaItem[], maxItems = 24): MediaItem[] {
+  const byKey = new Map<string, MediaItem>();
+  for (const item of existing) {
+    byKey.set(dedupeKey(item), item);
+  }
+  for (const item of incoming) {
+    const key = dedupeKey(item);
+    const prev = byKey.get(key);
+    if (!prev) {
+      if (byKey.size < maxItems) {
+        byKey.set(key, item);
+      }
+    } else {
+      byKey.set(key, {
+        ...prev,
+        coverUrl: prev.coverUrl || item.coverUrl,
+        summary: prev.summary || item.summary,
+        tags: prev.tags || item.tags,
+        publisher: prev.publisher || item.publisher,
+        publicationYear: prev.publicationYear || item.publicationYear,
+      });
+    }
+  }
+  return [...byKey.values()];
+}
+
 export function SearchView({
   libraryIsbns,
   wishlistIsbns,
@@ -81,9 +119,35 @@ export function SearchView({
 
   const [results, setResults] = useState<MediaItem[]>([]);
   const [searched, setSearched] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [sourceStates, setSourceStates] = useState<Record<string, SourceLoadState>>({});
+  const [customSources, setCustomSources] = useState<SourceInfo[]>([]);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [preview, setPreview] = useState<MediaItem | null>(null);
+
+  // Auto-complétion en direct (type-ahead)
+  const [suggestions, setSuggestions] = useState<MediaItem[]>([]);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [suggestLoading, setSuggestLoading] = useState(false);
+  const inputFocusedRef = useRef(false);
+
+  const searchAbortRef = useRef<AbortController | null>(null);
+  const suggestAbortRef = useRef<AbortController | null>(null);
+
+  const isLoadingAny = Object.values(sourceStates).some((s) => s === 'loading');
+
+  useEffect(() => {
+    api
+      .getSources()
+      .then((list) => setCustomSources(list.filter((s) => s.custom && s.supportsSearch)))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      searchAbortRef.current?.abort();
+      suggestAbortRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     if (!preview) return;
@@ -93,6 +157,40 @@ export function SearchView({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [preview]);
+
+  // Auto-complétion debounced (350 ms) dès 3 caractères
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 3 || !inputFocusedRef.current) {
+      setSuggestions([]);
+      setSuggestionsOpen(false);
+      setSuggestLoading(false);
+      return;
+    }
+    const timer = window.setTimeout(async () => {
+      suggestAbortRef.current?.abort();
+      const ctrl = new AbortController();
+      suggestAbortRef.current = ctrl;
+      setSuggestLoading(true);
+      const isMusic = mediaType === 'CD' || mediaType === 'VINYL';
+      const fastSource = isMusic ? 'itunes-music' : lang === 'fr' ? 'bnf' : 'itunes';
+      try {
+        const items = await api.searchCatalog(
+          { q: trimmed, type: mediaType, lang, source: fastSource, limit: 5 },
+          ctrl.signal
+        );
+        if (!ctrl.signal.aborted && inputFocusedRef.current) {
+          setSuggestions(items.slice(0, 5));
+          setSuggestionsOpen(items.length > 0);
+        }
+      } catch {
+        // ignore abort or transient error in autocomplete
+      } finally {
+        if (!ctrl.signal.aborted) setSuggestLoading(false);
+      }
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [query, mediaType, lang]);
 
   useEffect(() => {
     if (!initialQuery?.q) return;
@@ -109,7 +207,28 @@ export function SearchView({
 
   const activeFiltersCount = [author.trim(), year.trim(), genre.trim(), lang.trim()].filter(Boolean).length;
 
-  const runSearch = async (overrides?: {
+  const computeTargetSources = (type: MediaType | '', selectedLang: string): string[] => {
+    const isMusic = type === 'CD' || type === 'VINYL';
+    let list: string[];
+    if (isMusic) {
+      list = ['itunes-music', 'musicbrainz'];
+    } else if (type === '') {
+      list = selectedLang === 'fr'
+        ? ['bnf', 'itunes', 'google-books', 'openlibrary', 'musicbrainz']
+        : ['itunes', 'bnf', 'google-books', 'openlibrary', 'musicbrainz'];
+    } else {
+      list = selectedLang === 'fr'
+        ? ['bnf', 'itunes', 'google-books', 'openlibrary']
+        : ['itunes', 'bnf', 'google-books', 'openlibrary'];
+    }
+    for (const c of customSources) {
+      const ok = isMusic ? c.kind !== 'BOOK' : c.kind !== 'MUSIC';
+      if (ok && !list.includes(c.id)) list.push(c.id);
+    }
+    return list;
+  };
+
+  const runSearch = (overrides?: {
     q?: string;
     author?: string;
     year?: string;
@@ -124,21 +243,42 @@ export function SearchView({
       genre: overrides?.genre !== undefined ? overrides.genre : genre,
       lang: overrides?.lang !== undefined ? overrides.lang : lang,
       type: overrides?.type !== undefined ? overrides.type : mediaType,
-      limit: 16,
     };
     if (!params.q.trim() && !params.author.trim() && !params.genre.trim() && !params.year.trim()) {
       onError('Saisis au moins un critère (titre, auteur, genre ou année)');
       return;
     }
-    setLoading(true);
+
+    searchAbortRef.current?.abort();
+    suggestAbortRef.current?.abort();
+    setSuggestionsOpen(false);
+
+    const ctrl = new AbortController();
+    searchAbortRef.current = ctrl;
+
+    const sources = computeTargetSources(params.type, params.lang);
+    const initialStates: Record<string, SourceLoadState> = {};
+    for (const s of sources) initialStates[s] = 'loading';
+
+    setResults([]);
     setSearched(true);
-    try {
-      const items = await api.searchCatalog(params);
-      setResults(items);
-    } catch (err) {
-      onError(err instanceof Error ? err.message : 'Erreur lors de la recherche');
-    } finally {
-      setLoading(false);
+    setSourceStates(initialStates);
+
+    for (const src of sources) {
+      const limit = src === 'musicbrainz' && params.type === '' ? 4 : 12;
+      api
+        .searchCatalog({ ...params, source: src, limit }, ctrl.signal)
+        .then((items) => {
+          if (ctrl.signal.aborted) return;
+          if (items.length > 0) {
+            setResults((prev) => mergeProgressive(prev, items));
+          }
+          setSourceStates((prev) => ({ ...prev, [src]: 'done' }));
+        })
+        .catch(() => {
+          if (ctrl.signal.aborted) return;
+          setSourceStates((prev) => ({ ...prev, [src]: 'error' }));
+        });
     }
   };
 
@@ -171,6 +311,8 @@ export function SearchView({
   };
 
   const resetFilters = () => {
+    searchAbortRef.current?.abort();
+    suggestAbortRef.current?.abort();
     setQuery('');
     setAuthor('');
     setYear('');
@@ -178,6 +320,9 @@ export function SearchView({
     setLang('');
     setMediaType('');
     setResults([]);
+    setSuggestions([]);
+    setSuggestionsOpen(false);
+    setSourceStates({});
     setSearched(false);
   };
 
@@ -221,28 +366,83 @@ export function SearchView({
           .filter(Boolean)
       : [];
 
+  const sourceLabel = (srcId: string): string => {
+    if (srcId === 'itunes-music') return 'Apple Music';
+    return SOURCE_LABELS[srcId] ?? customSources.find((c) => c.id === srcId)?.name ?? srcId;
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       <form className="panel" onSubmit={handleSubmit}>
         <div className="search-row">
-          <div className="search-box">
-            <Search size={18} color="var(--muted)" />
-            <input
-              placeholder="Rechercher par titre, série, artiste…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            {query && (
-              <button
-                type="button"
-                className="search-clear"
-                onClick={() => setQuery('')}
-                aria-label="Effacer le texte"
-              >
-                <X size={16} />
-              </button>
+          <div className="search-box-wrap">
+            <div className="search-box">
+              {suggestLoading ? (
+                <Loader2 size={18} className="spin" color="var(--accent-sky)" />
+              ) : (
+                <Search size={18} color="var(--muted)" />
+              )}
+              <input
+                placeholder="Rechercher par titre, série, artiste…"
+                value={query}
+                onFocus={() => {
+                  inputFocusedRef.current = true;
+                  if (suggestions.length > 0) setSuggestionsOpen(true);
+                }}
+                onBlur={() => {
+                  inputFocusedRef.current = false;
+                  window.setTimeout(() => setSuggestionsOpen(false), 180);
+                }}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              {query && (
+                <button
+                  type="button"
+                  className="search-clear"
+                  onClick={() => {
+                    setQuery('');
+                    setSuggestions([]);
+                    setSuggestionsOpen(false);
+                  }}
+                  aria-label="Effacer le texte"
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
+
+            {suggestionsOpen && suggestions.length > 0 && (
+              <div className="autocomplete-dropdown" role="listbox">
+                {suggestions.map((item) => (
+                  <button
+                    key={`sug-${item.source}-${item.isbn}`}
+                    type="button"
+                    className="autocomplete-item"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      setSuggestionsOpen(false);
+                      setPreview(item);
+                    }}
+                  >
+                    <div className="autocomplete-thumb">
+                      <MediaCover coverUrl={item.coverUrl} title={item.title} type={item.type} />
+                    </div>
+                    <div className="autocomplete-info">
+                      <div className="autocomplete-title">{item.title}</div>
+                      <div className="card-sub">
+                        {item.author}
+                        {item.publicationYear ? ` · ${item.publicationYear}` : ''}
+                      </div>
+                    </div>
+                    <span className="chip" style={{ padding: '2px 8px', fontSize: '0.7rem' }}>
+                      {MEDIA_LABELS[item.type] ?? item.type}
+                    </span>
+                  </button>
+                ))}
+              </div>
             )}
           </div>
+
           <button
             type="button"
             className={`btn ${filtersOpen || activeFiltersCount > 0 ? 'btn-filter-active' : ''}`}
@@ -251,8 +451,8 @@ export function SearchView({
             <SlidersHorizontal size={16} />
             Filtres{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}
           </button>
-          <button type="submit" className="btn btn-primary" disabled={loading}>
-            {loading ? <Loader2 size={16} className="spin" /> : <Search size={16} />}
+          <button type="submit" className="btn btn-primary">
+            {isLoadingAny ? <Loader2 size={16} className="spin" /> : <Search size={16} />}
             Rechercher
           </button>
         </div>
@@ -336,14 +536,14 @@ export function SearchView({
         )}
       </form>
 
-      {!searched && !loading && (
+      {!searched && !isLoadingAny && (
         <div className="panel discover-welcome">
           <div className="discover-welcome-head">
             <Sparkles size={18} color="var(--accent-hover)" />
             <span>Explorer par genre ou ambiance</span>
           </div>
           <p className="card-sub" style={{ whiteSpace: 'normal', margin: '0 0 14px' }}>
-            Cherche dans Google Books, Open Library et MusicBrainz par titre, auteur, année ou genre — puis ajoute tes trouvailles en un clic.
+            Cherche en direct dans BnF, Apple Books, Google Books, Open Library et MusicBrainz — les résultats apparaissent au fil de l’eau dès qu’une source répond.
           </p>
           <div className="chips">
             {QUICK_GENRES.map((item) => (
@@ -361,27 +561,40 @@ export function SearchView({
         </div>
       )}
 
-      {loading && (
-        <div className="empty">
-          <Loader2 size={24} className="spin" style={{ marginBottom: 8, color: 'var(--accent-sky)' }} />
-          <div>Recherche dans les catalogues…</div>
+      {searched && Object.keys(sourceStates).length > 0 && (
+        <div className="source-progress">
+          {Object.entries(sourceStates).map(([src, state]) => (
+            <span key={src} className={`source-pill ${state}`}>
+              {state === 'loading' && <Loader2 size={11} className="spin" />}
+              {state === 'done' && <Check size={11} />}
+              {sourceLabel(src)}
+            </span>
+          ))}
         </div>
       )}
 
-      {searched && !loading && results.length === 0 && (
+      {isLoadingAny && results.length === 0 && (
+        <div className="empty">
+          <Loader2 size={24} className="spin" style={{ marginBottom: 8, color: 'var(--accent-sky)' }} />
+          <div>Recherche en direct dans les catalogues…</div>
+        </div>
+      )}
+
+      {searched && !isLoadingAny && results.length === 0 && (
         <div className="empty">
           <p>Aucun résultat trouvé pour cette recherche.</p>
           <p className="card-sub" style={{ whiteSpace: 'normal' }}>
-            Essaie un titre plus court, retire un filtre (ex. l’année), ou passe en saisie manuelle.
+            Essaie un titre plus court, retire un filtre (ex. l’année ou la langue), ou passe en saisie manuelle.
           </p>
         </div>
       )}
 
-      {!loading && results.length > 0 && (
+      {results.length > 0 && (
         <>
           <div className="search-results-meta">
             <span>
               <strong>{results.length}</strong> résultat{results.length > 1 ? 's' : ''}
+              {isLoadingAny ? ' (autres sources en cours…)' : ''}
             </span>
             <span className="card-sub">Clique sur une fiche pour lire le résumé complet, ou sur un tag pour explorer</span>
           </div>

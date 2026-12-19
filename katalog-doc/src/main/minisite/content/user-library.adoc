@@ -11,7 +11,7 @@ Switch to **Search & Explore** (default mode):
 .Multi-criteria search & visual browsing: covers, badges, clickable tags, summaries, and 1-click add
 image::{minisiteBase}/images/screenshot-search.png[Multi-criteria search and browsing in Katalog,width=100%]
 
-* Enter a **title, series, or artist** in the main search bar.
+* Enter a **title, series, or artist** in the main search bar — live **autocomplete suggestions** appear as you type (from 3 characters), and full search streams results progressively as each source responds.
 * Filter by **media type** (`All`, `Book`, `BD`, `Comics`, `CD`, `Vinyl`) and **language** (`French`, `English`, `Spanish`, `German`, `Italian`, `Portuguese`, `Japanese`) — results update automatically.
 * Open **Filters** to narrow down by **Author / Artist**, **Year**, or **Genre / Tag** — or click one of the quick genre pills to start browsing immediately.
 * Browse the visual result cards (cover art, type & source badges, clickable genre tags, summary excerpt).
