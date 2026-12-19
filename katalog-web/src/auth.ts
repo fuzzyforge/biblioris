@@ -81,9 +81,24 @@ function decodeJwtPayload<T>(token: string): T | null {
 }
 
 export function getUsernameFromToken(token: string | null): string | null {
-  if (!token) return null;
-  const claims = decodeJwtPayload<{ preferred_username?: string; email?: string; sub?: string }>(token);
-  return claims ? (claims.preferred_username ?? claims.email ?? claims.sub ?? null) : null;
+  const idToken = sessionStorage.getItem(ID_TOKEN_KEY);
+  const candidates = [idToken, token].filter((t): t is string => Boolean(t));
+  type UserClaims = {
+    preferred_username?: string;
+    name?: string;
+    given_name?: string;
+    email?: string;
+    sub?: string;
+  };
+  let fallbackSub: string | null = null;
+  for (const t of candidates) {
+    const claims = decodeJwtPayload<UserClaims>(t);
+    if (!claims) continue;
+    const human = claims.preferred_username || claims.name || claims.given_name || claims.email;
+    if (human && human.trim()) return human.trim();
+    if (!fallbackSub && claims.sub) fallbackSub = claims.sub;
+  }
+  return fallbackSub;
 }
 
 export async function fetchAuthConfig(): Promise<AuthConfig> {
