@@ -21,7 +21,7 @@ Katalog est découpé en trois couches indépendantes :
 
 * **Framework** : https://www.yupiik.io/fusion/[**Yupiik Fusion 1.3**] (HTTP serveur Apache Tomcat 11 embarqué, CDI léger à la compilation, JSON-B/JSON-P, persistance JDBC sans ORM lourd).
 * **Base de données** : https://www.postgresql.org/[**PostgreSQL 16**], schéma initialisé automatiquement via `katalog-backend/src/main/resources/db/init.sql` :
-  * `books` : catalogue mutualisé des médias (`type` : `BOOK`, `BD`, `COMICS`, `CD`, `VINYL`, `series`, `volume`, `source`, `isbn`, `cover_url`…).
+  * `books` : catalogue mutualisé des médias (`type` : `BOOK`, `BD`, `COMICS`, `CD`, `VINYL`, `series`, `volume`, `source`, `isbn`, `cover_url`, `summary`, `tags`…). Les colonnes additionnelles sont migrées automatiquement au démarrage (`ADD COLUMN IF NOT EXISTS`).
   * `user_books` : bibliothèque personnelle par `user_id` (statut `TO_READ` / `READING` / `READ`, note sur 5, avis, date d'ajout).
   * `wishlist` : liste d'envies par `user_id` avec passage en un clic vers la bibliothèque.
 * **Empreinte mémoire** : ~220–280 Mo en production (`-Xmx224m -XX:+UseSerialGC`), démarrage en ~2 secondes.
@@ -43,6 +43,10 @@ L'orchestration de recherche par code-barres est assurée par https://camel.apac
    * Requête double `barcode:<ean13> OR barcode:<upc12>` pour gérer les codes-barres américains préfixés d'un `0`.
    * Récupération de la pochette via https://coverartarchive.org/[**Cover Art Archive**].
 2. https://www.discogs.com/developers[**Discogs**] : fallback optionnel si un token est configuré (`katalog.discogsToken`).
+
+=== Recherche multi-critères agrégée (`direct:search-media`)
+
+En complément du scan de code-barres, `GET /api/books/search` interroge **Google Books**, **Open Library** et **MusicBrainz** (pour la musique ou les recherches tous types), déduplique les résultats par ISBN ou couple `(titre, auteur)` normalisé, fusionne les couvertures/résumés/tags manquants et applique le filtre d'année éventuel.
 
 == Frontend PWA (`katalog-web`)
 

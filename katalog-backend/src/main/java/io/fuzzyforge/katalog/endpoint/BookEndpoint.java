@@ -17,6 +17,7 @@
 package io.fuzzyforge.katalog.endpoint;
 
 import io.fuzzyforge.katalog.lookup.MediaParsers;
+import io.fuzzyforge.katalog.lookup.MediaSearchQuery;
 import io.fuzzyforge.katalog.model.Book;
 import io.fuzzyforge.katalog.model.MediaType;
 import io.fuzzyforge.katalog.persistence.BookEntity;
@@ -90,6 +91,7 @@ public class BookEndpoint {
                     .build();
         }
         final var type = MediaType.fromStringOrNull(input.type());
+        final var source = input.source() != null && !input.source().isBlank() ? input.source().trim() : "manual";
         final var normalized = new Book(
                 null,
                 barcode,
@@ -101,12 +103,59 @@ public class BookEndpoint {
                 input.publicationYear(),
                 input.series(),
                 input.volume(),
-                "manual");
+                source,
+                input.summary(),
+                input.tags());
         final var saved = bookRepository.save(BookEntity.from(normalized));
         return Response.of()
                 .status(201)
                 .header("Content-Type", "application/json")
                 .body(jsonMapper.toString(saved.toBook()))
+                .build();
+    }
+
+    @HttpMatcher(methods = "GET", path = "/api/books/search", pathMatching = HttpMatcher.PathMatching.EXACT)
+    public Response search(final Request request) {
+        if (authService.resolveUserId(request).isEmpty()) {
+            return unauthorized();
+        }
+        final var q = request.parameter("q");
+        final var author = request.parameter("author");
+        final var genre = request.parameter("genre");
+        final var yearParam = request.parameter("year");
+        final var limitParam = request.parameter("limit");
+        final var type = MediaType.fromStringOrNull(request.parameter("type"));
+
+        Integer year = null;
+        if (yearParam != null && !yearParam.isBlank()) {
+            try {
+                year = Integer.parseInt(yearParam.trim());
+            } catch (final NumberFormatException ignored) {
+                // ignore invalid year
+            }
+        }
+        int limit = 12;
+        if (limitParam != null && !limitParam.isBlank()) {
+            try {
+                limit = Integer.parseInt(limitParam.trim());
+            } catch (final NumberFormatException ignored) {
+                // keep default
+            }
+        }
+
+        final var query = new MediaSearchQuery(q, author, year, genre, type, limit);
+        if (query.isEmpty()) {
+            return Response.of()
+                    .status(400)
+                    .header("Content-Type", "application/json")
+                    .body("{\"error\":\"Renseignez au moins un critère (q, author, genre ou year)\"}")
+                    .build();
+        }
+        final var results = bookLookupService.search(query);
+        return Response.of()
+                .status(200)
+                .header("Content-Type", "application/json")
+                .body(jsonMapper.toString(results))
                 .build();
     }
 

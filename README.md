@@ -36,7 +36,8 @@
 
 ## ✨ Features
 
-- **📚 Multi-media catalog** — Books, graphic novels (BD), comics, CDs, and vinyls with covers, reading/listening status, 5-star ratings, personal reviews, collection stats, sorting, and wishlist.
+- **📚 Multi-media catalog** — Books, graphic novels (BD), comics, CDs, and vinyls with covers, tags/genres, summaries, reading/listening status, 5-star ratings, personal reviews, collection stats, sorting, and wishlist.
+- **🔎 Multi-criteria search & visual browsing** — Discover and add media by title, author/artist, publication year, genre/tag, or media type across **Google Books**, **Open Library**, and **MusicBrainz**, with rich cover cards, clickable genre tags, full summary preview, and 1-click add to Library or Wishlist.
 - **📷 Built-in barcode scanner** — Live camera scanning directly in the PWA ([html5-qrcode](https://github.com/mebjas/html5-qrcode)), manual barcode lookup, or direct custom entry without a barcode.
 - **🐪 Automatic multi-source enrichment ([Apache Camel 4.24](https://camel.apache.org/))** :
   - **ISBN (books, BD, comics)** : [BnF SRU](https://www.bnf.fr/fr/api-et-jeux-de-donnees) → [Open Library](https://openlibrary.org/developers/api) → [Google Books](https://developers.google.com/books)

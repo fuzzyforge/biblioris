@@ -30,5 +30,22 @@ public record Book(
         int publicationYear,
         String series,
         String volume,
-        String source
-) {}
+        String source,
+        String summary,
+        String tags
+) {
+    public Book(
+            final String id,
+            final String isbn,
+            final String title,
+            final String author,
+            final String publisher,
+            final String coverUrl,
+            final String type,
+            final int publicationYear,
+            final String series,
+            final String volume,
+            final String source) {
+        this(id, isbn, title, author, publisher, coverUrl, type, publicationYear, series, volume, source, null, null);
+    }
+}

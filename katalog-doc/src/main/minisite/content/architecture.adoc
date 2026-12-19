@@ -21,7 +21,7 @@ Katalog is structured around three independent layers:
 
 * **Framework**: https://www.yupiik.io/fusion/[**Yupiik Fusion 1.3**] (embedded Apache Tomcat 11 HTTP server, compile-time CDI, JSON-B/JSON-P, lightweight JDBC persistence without heavy ORM).
 * **Database**: https://www.postgresql.org/[**PostgreSQL 16**], schema initialized automatically via `katalog-backend/src/main/resources/db/init.sql`:
-  * `books`: shared media catalog (`type`: `BOOK`, `BD`, `COMICS`, `CD`, `VINYL`, `series`, `volume`, `source`, `isbn`, `cover_url`…).
+  * `books`: shared media catalog (`type`: `BOOK`, `BD`, `COMICS`, `CD`, `VINYL`, `series`, `volume`, `source`, `isbn`, `cover_url`, `summary`, `tags`…). Schema columns are migrated automatically at startup (`ADD COLUMN IF NOT EXISTS`).
   * `user_books`: per-user personal library (`user_id`, `status`: `TO_READ` / `READING` / `READ`, 1–5 rating, review, added timestamp).
   * `wishlist`: per-user wishlist with one-click move to library.
 * **Memory footprint**: ~220–280 MB in production (`-Xmx224m -XX:+UseSerialGC`), ~2 seconds startup.
@@ -43,6 +43,10 @@ Barcode lookup orchestration is handled by https://camel.apache.org/[**Apache Ca
    * Dual query `barcode:<ean13> OR barcode:<upc12>` to handle US barcodes padded with a leading `0`.
    * Cover art fetched from https://coverartarchive.org/[**Cover Art Archive**].
 2. https://www.discogs.com/developers[**Discogs**]: optional fallback when a personal token is configured (`katalog.discogsToken`).
+
+=== Multi-criteria search aggregation (`direct:search-media`)
+
+In addition to barcode lookup, `GET /api/books/search` fans out across **Google Books**, **Open Library**, and **MusicBrainz** (for music or unfiltered queries), deduplicates results by ISBN or normalized `(title, author)` pair, enriches missing covers/summaries/tags across sources, and applies optional year filtering.
 
 == PWA Frontend (`katalog-web`)
 

@@ -38,23 +38,25 @@ public record BookEntity(
         @Column(name = "publication_year") int publicationYear,
         @Column(name = "series") String series,
         @Column(name = "volume") String volume,
-        @Column(name = "source") String source
+        @Column(name = "source") String source,
+        @Column(name = "summary") String summary,
+        @Column(name = "tags") String tags
 ) {
     @OnInsert
     public BookEntity onInsert() {
         return id() == null
                 ? new BookEntity(UUID.randomUUID().toString(), isbn, title,
-                author, publisher, coverUrl, type, publicationYear, series, volume, source)
+                author, publisher, coverUrl, type, publicationYear, series, volume, source, summary, tags)
                 : this;
     }
 
     public static BookEntity from(final Book book) {
         return new BookEntity(null, book.isbn(), book.title(), book.author(),
                 book.publisher(), book.coverUrl(), book.type(), book.publicationYear(),
-                book.series(), book.volume(), book.source());
+                book.series(), book.volume(), book.source(), book.summary(), book.tags());
     }
 
     public Book toBook() {
-        return new Book(id, isbn, title, author, publisher, coverUrl, type, publicationYear, series, volume, source);
+        return new Book(id, isbn, title, author, publisher, coverUrl, type, publicationYear, series, volume, source, summary, tags);
     }
 }

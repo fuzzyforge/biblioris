@@ -1,13 +1,28 @@
-= Scanner, Trier, Noter & Wishlist
+= Découvrir, Scanner, Trier, Noter & Wishlist
 
 == Ajouter un média
 
-Ouvrez l'onglet **Scanner / Ajouter** :
+Ouvrez l'onglet **Découvrir / Ajouter**, qui propose deux modes complémentaires :
 
-.Onglet Scanner / Ajouter : scan caméra, recherche par code-barres et création manuelle
+=== 1. Recherche multi-critères & exploration visuelle
+
+Restez sur **Rechercher & Explorer** (mode par défaut) :
+
+.Recherche multi-critères et exploration visuelle : couvertures, badges, tags cliquables, résumés et ajout en 1 clic
+image::{minisiteBase}/images/screenshot-search.png[Recherche multi-critères et exploration dans Katalog,width=100%]
+
+* Saisissez un **titre, une série ou un artiste** dans la barre principale.
+* Filtrez par **type de média** (`Tous`, `Livre`, `BD`, `Comics`, `CD`, `Vinyle`).
+* Dépliez **Filtres** pour affiner par **Auteur / Artiste**, **Année** ou **Genre / Tag** — ou cliquez directement sur une suggestion de genre pour explorer immédiatement.
+* Parcourez les résultats présentés en cartes visuelles (couverture, badges type & source, tags cliquables, extrait de résumé).
+* Cliquez sur une carte pour lire le **résumé complet** dans un aperçu détaillé, cliquez sur un **tag** pour rebondir sur ce genre, ou cliquez sur **+ Bibliothèque** / **♥ Wishlist** pour l'ajouter en un clic (les médias déjà présents affichent un badge vert `Ajouté`).
+
+=== 2. Par scan caméra (le plus rapide pour un exemplaire physique)
+
+Basculez sur **Scanner / Saisie manuelle** :
+
+.Mode Scanner / Saisie manuelle : scan caméra, recherche par code-barres et création manuelle
 image::{minisiteBase}/images/screenshot-scanner.png[Scanner et ajout de média dans Katalog,width=100%]
-
-=== 1. Par scan caméra (le plus rapide)
 
 1. Choisissez le type de média (ou laissez **Automatique**).
 2. Touchez **Démarrer la caméra** et autorisez l'accès à l'appareil photo.
@@ -15,13 +30,9 @@ image::{minisiteBase}/images/screenshot-scanner.png[Scanner et ajout de média d
 4. Katalog interroge automatiquement plusieurs bases (BnF, Open Library, Google Books pour les livres/BD ; MusicBrainz et Discogs pour les CD/vinyles) et affiche la fiche pré-remplie.
 5. Cliquez sur **Ajouter à ma bibliothèque** ou **Ajouter à la wishlist**.
 
-=== 2. Par saisie du code-barres
+=== 3. Par saisie du code-barres ou création manuelle
 
-Si le code-barres est abîmé ou sans caméra, tapez directement l'ISBN (10 ou 13 chiffres) ou l'EAN/UPC dans le champ de recherche puis cliquez sur **Rechercher**.
-
-=== 3. Création manuelle
-
-Pour une édition rare, un fanzine, un vinyle indépendant ou un tirage de tête introuvable dans les bases publiques : utilisez le formulaire **Ajout manuel** (titre, auteur/artiste, type, éditeur/label, série, tome, année).
+Si le code-barres est abîmé ou sans caméra, tapez directement l'ISBN (10 ou 13 chiffres) ou l'EAN/UPC dans le champ de recherche puis cliquez sur **Rechercher**. Pour une édition rare, un fanzine, un vinyle indépendant ou un tirage de tête introuvable dans les bases publiques, utilisez le formulaire **Ajout manuel** (titre, auteur/artiste, type, éditeur/label, série, tome, année).
 
 == Explorer et filtrer sa bibliothèque
 
@@ -38,7 +49,8 @@ Cliquez sur n'importe quelle couverture de votre bibliothèque pour ouvrir sa fi
 .Fiche détaillée d'un média avec statut, note sur 5 et avis personnel
 image::{minisiteBase}/images/screenshot-detail.png[Fiche détaillée d'un média dans Katalog,width=100%]
 
-* Changez le **statut** (`À lire`, `En cours`, `Lu`).
+* Consultez les **tags / genres** et le **résumé** du média (lorsqu'ils sont renseignés).
+* Changez le **statut** (`À découvrir`, `En cours`, `Terminé`).
 * Attribuez une **note de 1 à 5 étoiles**.
 * Rédigez un **avis / commentaire** personnel.
 * Cliquez sur **Enregistrer** (ou **Retirer de ma bibliothèque** si vous avez prêté/vendu l'exemplaire).

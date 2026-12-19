@@ -30,6 +30,8 @@ export interface MediaItem {
   series: string | null;
   volume: string | null;
   source: string | null;
+  summary?: string | null;
+  tags?: string | null;
 }
 
 export interface UserMedia {

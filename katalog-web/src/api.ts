@@ -52,6 +52,27 @@ export const api = {
     return handleJson<MediaItem[]>(res);
   },
 
+  searchCatalog: async (params: {
+    q?: string;
+    author?: string;
+    year?: string;
+    genre?: string;
+    type?: MediaType | '';
+    limit?: number;
+  }): Promise<MediaItem[]> => {
+    const qs = new URLSearchParams();
+    if (params.q?.trim()) qs.set('q', params.q.trim());
+    if (params.author?.trim()) qs.set('author', params.author.trim());
+    if (params.year?.trim()) qs.set('year', params.year.trim());
+    if (params.genre?.trim()) qs.set('genre', params.genre.trim());
+    if (params.type) qs.set('type', params.type);
+    if (params.limit) qs.set('limit', String(params.limit));
+    const res = await fetch(`${API_BASE}/api/books/search?${qs.toString()}`, {
+      headers: authHeaders(),
+    });
+    return handleJson<MediaItem[]>(res);
+  },
+
   lookupBarcode: async (barcode: string, type?: MediaType): Promise<MediaItem | null> => {
     const clean = barcode.replace(/[\s-]+/g, '').trim();
     const qs = type ? `?type=${encodeURIComponent(type)}` : '';
@@ -77,6 +98,15 @@ export const api = {
       method: 'POST',
       headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ ...payload, id: null, source: 'manual' }),
+    });
+    return handleJson<MediaItem>(res);
+  },
+
+  saveCatalogItem: async (payload: Omit<MediaItem, 'id'>): Promise<MediaItem> => {
+    const res = await fetch(`${API_BASE}/api/books`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ ...payload, id: null }),
     });
     return handleJson<MediaItem>(res);
   },

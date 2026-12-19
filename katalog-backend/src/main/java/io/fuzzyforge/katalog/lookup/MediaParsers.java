@@ -400,6 +400,373 @@ public final class MediaParsers {
         }
     }
 
+    @SuppressWarnings("unchecked")
+    public static List<Book> parseGoogleBooksSearch(
+            final String json, final MediaType requestedType, final JsonMapper jsonMapper) {
+        if (json == null || json.isBlank()) {
+            return List.of();
+        }
+        try {
+            final var root = (Map<String, Object>) jsonMapper.fromString(Object.class, json);
+            final var items = (List<Map<String, Object>>) root.get("items");
+            if (items == null || items.isEmpty()) {
+                return List.of();
+            }
+            final var out = new ArrayList<Book>();
+            for (final var item : items) {
+                final var volumeId = String.valueOf(item.getOrDefault("id", ""));
+                final var info = (Map<String, Object>) item.get("volumeInfo");
+                if (info == null) {
+                    continue;
+                }
+                final var title = (String) info.get("title");
+                if (title == null || title.isBlank()) {
+                    continue;
+                }
+                final var authors = (List<Object>) info.get("authors");
+                final var author = authors != null && !authors.isEmpty()
+                        ? String.join(", ", authors.stream().map(String::valueOf).toList())
+                        : "Inconnu";
+                final var publisher = (String) info.get("publisher");
+                final int year = extractYear((String) info.get("publishedDate"));
+                final var imageLinks = (Map<String, Object>) info.get("imageLinks");
+                String coverUrl = imageLinks != null ? (String) imageLinks.get("thumbnail") : null;
+                if (coverUrl != null && coverUrl.startsWith("http://")) {
+                    coverUrl = "https://" + coverUrl.substring(7);
+                }
+
+                String isbn = null;
+                final var ids = (List<Map<String, Object>>) info.get("industryIdentifiers");
+                if (ids != null) {
+                    for (final var idObj : ids) {
+                        final var idType = String.valueOf(idObj.getOrDefault("type", ""));
+                        final var idVal = normalizeBarcode(String.valueOf(idObj.getOrDefault("identifier", "")));
+                        if ("ISBN_13".equals(idType) && !idVal.isBlank()) {
+                            isbn = idVal;
+                            break;
+                        }
+                        if ("ISBN_10".equals(idType) && isbn == null && !idVal.isBlank()) {
+                            isbn = idVal;
+                        }
+                    }
+                }
+                if (isbn == null || isbn.isBlank()) {
+                    isbn = "GB" + volumeId.replaceAll("[^0-9A-Za-z]", "");
+                    if (isbn.length() > 30) {
+                        isbn = isbn.substring(0, 30);
+                    }
+                }
+
+                final var categoriesRaw = (List<Object>) info.get("categories");
+                final var categories = categoriesRaw != null
+                        ? categoriesRaw.stream().map(String::valueOf).toList()
+                        : List.<String>of();
+                final var detectedType = requestedType != null
+                        ? requestedType
+                        : detectBookMediaType(categories, List.of(), title);
+                final var tags = formatTags(categories);
+                final var summary = truncateSummary((String) info.get("description"));
+
+                out.add(new Book(
+                        null,
+                        isbn,
+                        title.trim(),
+                        author,
+                        publisher,
+                        coverUrl,
+                        detectedType.name(),
+                        year,
+                        null,
+                        null,
+                        "googlebooks",
+                        summary,
+                        tags));
+            }
+            return out;
+        } catch (final Exception e) {
+            return List.of();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    public static List<Book> parseOpenLibrarySearch(
+            final String json, final MediaType requestedType, final JsonMapper jsonMapper) {
+        if (json == null || json.isBlank()) {
+            return List.of();
+        }
+        try {
+            final var root = (Map<String, Object>) jsonMapper.fromString(Object.class, json);
+            final var docs = (List<Map<String, Object>>) root.get("docs");
+            if (docs == null || docs.isEmpty()) {
+                return List.of();
+            }
+            final var out = new ArrayList<Book>();
+            for (final var doc : docs) {
+                final var title = (String) doc.get("title");
+                if (title == null || title.isBlank()) {
+                    continue;
+                }
+                final var authors = (List<Object>) doc.get("author_name");
+                final var author = authors != null && !authors.isEmpty()
+                        ? String.join(", ", authors.stream().limit(2).map(String::valueOf).toList())
+                        : "Inconnu";
+                final var publishers = (List<Object>) doc.get("publisher");
+                final var publisher = publishers != null && !publishers.isEmpty()
+                        ? String.valueOf(publishers.get(0))
+                        : null;
+                final var yearObj = doc.get("first_publish_year");
+                final int year = yearObj instanceof Number n ? n.intValue() : 0;
+
+                String coverUrl = null;
+                final var coverId = doc.get("cover_i");
+                if (coverId instanceof Number n && n.longValue() > 0) {
+                    coverUrl = "https://covers.openlibrary.org/b/id/" + n.longValue() + "-M.jpg";
+                }
+
+                String isbn = null;
+                final var isbns = (List<Object>) doc.get("isbn");
+                if (isbns != null) {
+                    for (final var candidate : isbns) {
+                        final var norm = normalizeBarcode(String.valueOf(candidate));
+                        if (norm.length() == 13) {
+                            isbn = norm;
+                            break;
+                        }
+                        if (isbn == null && norm.length() == 10) {
+                            isbn = norm;
+                        }
+                    }
+                }
+                if (isbn == null || isbn.isBlank()) {
+                    final var key = String.valueOf(doc.getOrDefault("key", UUID.randomUUID().toString()));
+                    isbn = "OL" + key.replaceAll("[^0-9A-Za-z]", "");
+                    if (isbn.length() > 30) {
+                        isbn = isbn.substring(0, 30);
+                    }
+                }
+
+                final var subjectsRaw = (List<Object>) doc.get("subject");
+                final var subjects = subjectsRaw != null
+                        ? subjectsRaw.stream().map(String::valueOf).filter(s -> s.length() <= 28).limit(5).toList()
+                        : List.<String>of();
+                final var detectedType = requestedType != null
+                        ? requestedType
+                        : detectBookMediaType(subjects, List.of(), title);
+                final var tags = formatTags(subjects);
+
+                String summary = null;
+                final var firstSentence = doc.get("first_sentence");
+                if (firstSentence instanceof List<?> list && !list.isEmpty()) {
+                    summary = truncateSummary(String.valueOf(list.get(0)));
+                } else if (firstSentence instanceof String s) {
+                    summary = truncateSummary(s);
+                }
+
+                out.add(new Book(
+                        null,
+                        isbn,
+                        title.trim(),
+                        author,
+                        publisher,
+                        coverUrl,
+                        detectedType.name(),
+                        year,
+                        null,
+                        null,
+                        "openlibrary",
+                        summary,
+                        tags));
+            }
+            return out;
+        } catch (final Exception e) {
+            return List.of();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    public static List<Book> parseMusicBrainzSearch(
+            final String json, final MediaType requestedType, final String coverArtBaseUrl, final JsonMapper jsonMapper) {
+        if (json == null || json.isBlank()) {
+            return List.of();
+        }
+        try {
+            final var root = (Map<String, Object>) jsonMapper.fromString(Object.class, json);
+            final var releases = (List<Map<String, Object>>) root.get("releases");
+            if (releases == null || releases.isEmpty()) {
+                return List.of();
+            }
+            final var out = new ArrayList<Book>();
+            for (final var release : releases) {
+                final var title = (String) release.get("title");
+                if (title == null || title.isBlank()) {
+                    continue;
+                }
+                final var mbid = (String) release.get("id");
+                String artist = "Inconnu";
+                final var credits = (List<Map<String, Object>>) release.get("artist-credit");
+                if (credits != null && !credits.isEmpty()) {
+                    final var sb = new StringBuilder();
+                    for (final var c : credits) {
+                        final var name = (String) c.get("name");
+                        if (name != null) {
+                            sb.append(name);
+                        }
+                        final var join = (String) c.get("joinphrase");
+                        if (join != null) {
+                            sb.append(join);
+                        }
+                    }
+                    if (!sb.isEmpty()) {
+                        artist = sb.toString().trim();
+                    }
+                }
+                String label = null;
+                final var labelInfos = (List<Map<String, Object>>) release.get("label-info");
+                if (labelInfos != null && !labelInfos.isEmpty()) {
+                    final var lbl = (Map<String, Object>) labelInfos.get(0).get("label");
+                    if (lbl != null) {
+                        label = (String) lbl.get("name");
+                    }
+                }
+                final int year = extractYear((String) release.get("date"));
+
+                MediaType detectedType = requestedType;
+                if (detectedType == null) {
+                    detectedType = MediaType.CD;
+                    final var media = (List<Map<String, Object>>) release.get("media");
+                    if (media != null && !media.isEmpty()) {
+                        final var format = String.valueOf(media.get(0).getOrDefault("format", "")).toLowerCase(Locale.ROOT);
+                        if (format.contains("vinyl") || format.contains("12\"") || format.contains("lp")) {
+                            detectedType = MediaType.VINYL;
+                        }
+                    }
+                }
+
+                String barcode = normalizeBarcode((String) release.get("barcode"));
+                if (barcode.isBlank()) {
+                    barcode = "MB" + (mbid != null ? mbid.replaceAll("[^0-9A-Za-z]", "") : UUID.randomUUID().toString().replace("-", ""));
+                    if (barcode.length() > 30) {
+                        barcode = barcode.substring(0, 30);
+                    }
+                }
+
+                final var tagsRaw = (List<Map<String, Object>>) release.get("tags");
+                final var tagNames = tagsRaw != null
+                        ? tagsRaw.stream().map(t -> String.valueOf(t.getOrDefault("name", ""))).filter(s -> !s.isBlank()).toList()
+                        : List.<String>of();
+                final var tags = formatTags(tagNames);
+
+                String coverUrl = null;
+                if (mbid != null && !mbid.isBlank()) {
+                    coverUrl = stripTrailingSlash(coverArtBaseUrl) + "/release/" + mbid + "/front-250";
+                }
+
+                final var disamb = (String) release.get("disambiguation");
+                final var summary = disamb != null && !disamb.isBlank() ? truncateSummary(disamb) : null;
+
+                out.add(new Book(
+                        null,
+                        barcode,
+                        title.trim(),
+                        artist,
+                        label,
+                        coverUrl,
+                        detectedType.name(),
+                        year,
+                        null,
+                        null,
+                        "musicbrainz",
+                        summary,
+                        tags));
+            }
+            return out;
+        } catch (final Exception e) {
+            return List.of();
+        }
+    }
+
+    public static List<Book> mergeSearchResults(
+            final List<Book> primary, final List<Book> secondary, final Integer yearFilter, final int limit) {
+        final var byKey = new java.util.LinkedHashMap<String, Book>();
+        for (final var list : List.of(primary, secondary)) {
+            if (list == null) {
+                continue;
+            }
+            for (final var b : list) {
+                if (b == null || b.title() == null || b.title().isBlank()) {
+                    continue;
+                }
+                final var key = isIsbn(b.isbn())
+                        ? "isbn:" + normalizeBarcode(b.isbn())
+                        : "ta:" + b.title().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "")
+                                + "|" + (b.author() != null ? b.author().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "") : "");
+                final var existing = byKey.get(key);
+                if (existing == null) {
+                    byKey.put(key, b);
+                } else {
+                    byKey.put(key, new Book(
+                            existing.id(),
+                            isIsbn(existing.isbn()) ? existing.isbn() : b.isbn(),
+                            existing.title(),
+                            !"Inconnu".equals(existing.author()) ? existing.author() : b.author(),
+                            existing.publisher() != null ? existing.publisher() : b.publisher(),
+                            existing.coverUrl() != null ? existing.coverUrl() : b.coverUrl(),
+                            existing.type(),
+                            existing.publicationYear() > 0 ? existing.publicationYear() : b.publicationYear(),
+                            existing.series() != null ? existing.series() : b.series(),
+                            existing.volume() != null ? existing.volume() : b.volume(),
+                            existing.source(),
+                            existing.summary() != null && !existing.summary().isBlank() ? existing.summary() : b.summary(),
+                            existing.tags() != null && !existing.tags().isBlank() ? existing.tags() : b.tags()));
+                }
+            }
+        }
+        var merged = new ArrayList<>(byKey.values());
+        if (yearFilter != null && yearFilter > 0) {
+            final var exact = merged.stream().filter(b -> b.publicationYear() == yearFilter).toList();
+            if (!exact.isEmpty()) {
+                merged = new ArrayList<>(exact);
+            }
+        }
+        return merged.size() > limit ? merged.subList(0, limit) : merged;
+    }
+
+    private static String formatTags(final List<String> raw) {
+        if (raw == null || raw.isEmpty()) {
+            return null;
+        }
+        final var cleaned = new java.util.LinkedHashSet<String>();
+        for (final var r : raw) {
+            if (r == null) {
+                continue;
+            }
+            for (final var part : r.split("[/,;]")) {
+                final var t = part.trim();
+                if (!t.isBlank() && t.length() <= 26 && !t.equalsIgnoreCase("general")) {
+                    cleaned.add(t);
+                    if (cleaned.size() >= 4) {
+                        break;
+                    }
+                }
+            }
+            if (cleaned.size() >= 4) {
+                break;
+            }
+        }
+        return cleaned.isEmpty() ? null : String.join(", ", cleaned);
+    }
+
+    private static String truncateSummary(final String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        final var clean = raw.replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim();
+        if (clean.length() <= 480) {
+            return clean;
+        }
+        return clean.substring(0, 477).trim() + "…";
+    }
+
     static MediaType detectBookMediaType(
             final List<String> subjects, final List<String> types, final String title) {
         final var combined = (String.join(" ", subjects) + " " + String.join(" ", types) + " " + title)

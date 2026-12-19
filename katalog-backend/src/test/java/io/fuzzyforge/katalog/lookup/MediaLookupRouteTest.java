@@ -46,6 +46,7 @@ class MediaLookupRouteTest {
 
     private final AtomicReference<StubResponse> bnfResponse = new AtomicReference<>(StubResponse.ok("<searchRetrieveResponse/>"));
     private final AtomicReference<StubResponse> openLibraryResponse = new AtomicReference<>(StubResponse.ok("{}"));
+    private final AtomicReference<StubResponse> openLibrarySearchResponse = new AtomicReference<>(StubResponse.ok("{\"docs\":[]}"));
     private final AtomicReference<StubResponse> googleBooksResponse = new AtomicReference<>(StubResponse.ok("{\"totalItems\":0,\"items\":[]}"));
     private final AtomicReference<StubResponse> musicBrainzResponse = new AtomicReference<>(StubResponse.ok("{\"releases\":[]}"));
     private final AtomicReference<StubResponse> discogsResponse = new AtomicReference<>(StubResponse.ok("{\"results\":[]}"));
@@ -55,6 +56,7 @@ class MediaLookupRouteTest {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/api/SRU", ex -> respond(ex, bnfResponse.get()));
         server.createContext("/api/books", ex -> respond(ex, openLibraryResponse.get()));
+        server.createContext("/search.json", ex -> respond(ex, openLibrarySearchResponse.get()));
         server.createContext("/books/v1/volumes", ex -> respond(ex, googleBooksResponse.get()));
         server.createContext("/ws/2/release/", ex -> respond(ex, musicBrainzResponse.get()));
         server.createContext("/database/search", ex -> respond(ex, discogsResponse.get()));
@@ -253,6 +255,112 @@ class MediaLookupRouteTest {
     void returnsEmptyWhenNoSourceMatches() {
         final var result = service.lookupByBarcode("9780000000000", null);
         assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void searchBooksAggregatesGoogleAndOpenLibraryWithDeduplication() {
+        googleBooksResponse.set(StubResponse.ok("""
+                {
+                  "totalItems": 1,
+                  "items": [
+                    {
+                      "id": "gb-dune",
+                      "volumeInfo": {
+                        "title": "Dune",
+                        "authors": ["Frank Herbert"],
+                        "publisher": "Chilton Books",
+                        "publishedDate": "1965-08-01",
+                        "description": "Sur la planète désertique Arrakis, Paul Atréides découvre son destin.",
+                        "categories": ["Science Fiction", "Classics"],
+                        "industryIdentifiers": [
+                          {"type": "ISBN_13", "identifier": "9780441172719"}
+                        ],
+                        "imageLinks": {"thumbnail": "http://books.google.com/dune-thumb.jpg"}
+                      }
+                    }
+                  ]
+                }
+                """));
+        openLibrarySearchResponse.set(StubResponse.ok("""
+                {
+                  "docs": [
+                    {
+                      "key": "/works/OL893415W",
+                      "title": "Dune",
+                      "author_name": ["Frank Herbert"],
+                      "publisher": ["Chilton Books"],
+                      "first_publish_year": 1965,
+                      "isbn": ["9780441172719"],
+                      "subject": ["Science Fiction", "Desert planets"],
+                      "cover_i": 12345
+                    },
+                    {
+                      "key": "/works/OL893420W",
+                      "title": "Dune Messiah",
+                      "author_name": ["Frank Herbert"],
+                      "publisher": ["Putnam"],
+                      "first_publish_year": 1969,
+                      "isbn": ["9780441172696"],
+                      "subject": ["Science Fiction", "Space Opera"],
+                      "first_sentence": ["Twelve years after ascending the throne, Paul Muad'Dib faces a conspiracy."],
+                      "cover_i": 67890
+                    }
+                  ]
+                }
+                """));
+
+        final var results = service.search(new MediaSearchQuery("Dune", "Frank Herbert", null, "Science Fiction", MediaType.BOOK, 10));
+
+        assertEquals(2, results.size());
+        final var dune = results.get(0);
+        assertEquals("9780441172719", dune.isbn());
+        assertEquals("Dune", dune.title());
+        assertEquals("Frank Herbert", dune.author());
+        assertEquals(1965, dune.publicationYear());
+        assertEquals("Science Fiction, Classics", dune.tags());
+        assertTrue(dune.summary().contains("Arrakis"));
+        assertEquals("https://books.google.com/dune-thumb.jpg", dune.coverUrl());
+
+        final var messiah = results.get(1);
+        assertEquals("9780441172696", messiah.isbn());
+        assertEquals("Dune Messiah", messiah.title());
+        assertEquals("openlibrary", messiah.source());
+        assertEquals("https://covers.openlibrary.org/b/id/67890-M.jpg", messiah.coverUrl());
+        assertTrue(messiah.summary().contains("conspiracy"));
+    }
+
+    @Test
+    void searchMusicFromMusicBrainzExtractsTagsAndCover() {
+        musicBrainzResponse.set(StubResponse.ok("""
+                {
+                  "releases": [
+                    {
+                      "id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+                      "title": "Dopesmoker",
+                      "date": "2003-04-22",
+                      "barcode": "808720015812",
+                      "artist-credit": [{"name": "Sleep"}],
+                      "label-info": [{"label": {"name": "Southern Lord"}}],
+                      "media": [{"format": "12\\" Vinyl"}],
+                      "tags": [{"name": "stoner metal"}, {"name": "doom metal"}],
+                      "cover-art-archive": {"front": true}
+                    }
+                  ]
+                }
+                """));
+
+        final var results = service.search(new MediaSearchQuery("Dopesmoker", "Sleep", 2003, "doom metal", MediaType.VINYL, 10));
+
+        assertEquals(1, results.size());
+        final var vinyl = results.get(0);
+        assertEquals("808720015812", vinyl.isbn());
+        assertEquals("Dopesmoker", vinyl.title());
+        assertEquals("Sleep", vinyl.author());
+        assertEquals("Southern Lord", vinyl.publisher());
+        assertEquals(2003, vinyl.publicationYear());
+        assertEquals("VINYL", vinyl.type());
+        assertEquals("stoner metal, doom metal", vinyl.tags());
+        assertEquals(baseUrl + "/release/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/front-250", vinyl.coverUrl());
     }
 
     private static void respond(final HttpExchange ex, final StubResponse stub) throws IOException {

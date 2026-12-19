@@ -1,13 +1,28 @@
-= Scan, Filter, Rate & Wishlist
+= Discover, Scan, Filter, Rate & Wishlist
 
 == Add a media item
 
-Open the **Scanner / Add** tab:
+Open the **Discover / Add** tab, which offers two modes:
 
-.Scanner / Add tab: camera scanning, barcode lookup, and manual entry
+=== 1. Multi-criteria Search & Visual Browsing
+
+Switch to **Search & Explore** (default mode):
+
+.Multi-criteria search & visual browsing: covers, badges, clickable tags, summaries, and 1-click add
+image::{minisiteBase}/images/screenshot-search.png[Multi-criteria search and browsing in Katalog,width=100%]
+
+* Enter a **title, series, or artist** in the main search bar.
+* Filter by **media type** (`All`, `Book`, `BD`, `Comics`, `CD`, `Vinyl`).
+* Open **Filters** to narrow down by **Author / Artist**, **Year**, or **Genre / Tag** — or click one of the quick genre pills to start browsing immediately.
+* Browse the visual result cards (cover art, type & source badges, clickable genre tags, summary excerpt).
+* Click any card to read the **full summary** in a preview modal, click any **tag** to explore that genre, or click **+ Library** / **♥ Wishlist** to add it in one click (items already in your collection display a green `Added` badge).
+
+=== 2. Camera barcode scan (fastest for physical items)
+
+Switch to **Scanner / Manual entry**:
+
+.Scanner / Manual entry mode: camera scanning, barcode lookup, and manual creation
 image::{minisiteBase}/images/screenshot-scanner.png[Scanner and manual entry in Katalog,width=100%]
-
-=== 1. Camera barcode scan (fastest)
 
 1. Select a media type (or keep **Auto**).
 2. Tap **Camera** and grant camera permission.
@@ -15,13 +30,9 @@ image::{minisiteBase}/images/screenshot-scanner.png[Scanner and manual entry in 
 4. Katalog automatically queries multiple public databases (https://www.bnf.fr/fr/api-et-jeux-de-donnees[BnF], https://openlibrary.org/developers/api[Open Library], https://developers.google.com/books[Google Books] for books/BD; https://musicbrainz.org/doc/MusicBrainz_API[MusicBrainz] and https://www.discogs.com/developers[Discogs] for CDs/vinyls) and displays the pre-filled card.
 5. Click **Add to my library** or **Add to wishlist**.
 
-=== 2. Manual barcode lookup
+=== 3. Manual barcode lookup & custom creation
 
-If the barcode is damaged or you don't have a camera handy, type the ISBN (10 or 13 digits) or EAN/UPC directly in the search field and click **Search**.
-
-=== 3. Manual creation
-
-For rare editions, indie vinyls, or items not listed in public databases, use the **Manual add** form (title, author/artist, type, publisher/label, series, volume, year).
+If the barcode is damaged or you don't have a camera handy, type the ISBN (10 or 13 digits) or EAN/UPC directly in the search field and click **Search**. For rare editions, indie vinyls, or items not listed in public databases, use the **Manual add** form (title, author/artist, type, publisher/label, series, volume, year).
 
 == Browse and filter your library
 
@@ -38,6 +49,7 @@ Click any cover in your library to open its detail modal:
 .Media detail modal with status, 5-star rating, and personal review
 image::{minisiteBase}/images/screenshot-detail.png[Media detail modal in Katalog,width=100%]
 
+* View the item's **genre tags** and **summary** (when enriched from catalog search).
 * Update the **status** (`To discover`, `In progress`, `Finished`).
 * Assign a **1 to 5 star rating**.
 * Write a personal **review / notes**.

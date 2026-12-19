@@ -23,11 +23,12 @@ import io.yupiik.fusion.persistence.api.TransactionManager;
 
 import java.util.List;
 import java.util.Optional;
-
-import static java.util.Optional.ofNullable;
+import java.util.logging.Logger;
 
 @ApplicationScoped
 public class BookRepository {
+
+    private static final Logger log = Logger.getLogger(BookRepository.class.getName());
 
     private final ContextLessDatabase database;
     private final TransactionManager txMgr;
@@ -36,6 +37,22 @@ public class BookRepository {
                           final TransactionManager txMgr) {
         this.database = database;
         this.txMgr = txMgr;
+        ensureSchemaColumns();
+    }
+
+    private void ensureSchemaColumns() {
+        if (database == null || txMgr == null) {
+            return;
+        }
+        try {
+            txMgr.write(connection -> {
+                database.execute(connection, "ALTER TABLE books ADD COLUMN IF NOT EXISTS summary TEXT", b -> {});
+                database.execute(connection, "ALTER TABLE books ADD COLUMN IF NOT EXISTS tags TEXT", b -> {});
+                return null;
+            });
+        } catch (final Exception e) {
+            log.warning("Schema auto-migration skipped: " + e.getMessage());
+        }
     }
 
     public List<BookEntity> findAll() {

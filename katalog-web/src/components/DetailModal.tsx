@@ -123,8 +123,28 @@ export function DetailModal({ entry, onClose, onUpdated, onError }: DetailModalP
             <p className="card-sub" style={{ margin: 0 }}>
               Code-barres : {media.isbn}
             </p>
+            {media.tags && (
+              <div className="tag-list" style={{ marginTop: 10 }}>
+                {media.tags
+                  .split(',')
+                  .map((t) => t.trim())
+                  .filter(Boolean)
+                  .map((tag) => (
+                    <span key={tag} className="tag-pill">
+                      {tag}
+                    </span>
+                  ))}
+              </div>
+            )}
           </div>
         </div>
+
+        {media.summary && (
+          <div className="summary-box">
+            <div className="summary-label">Résumé</div>
+            <p>{media.summary}</p>
+          </div>
+        )}
 
         <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="field">

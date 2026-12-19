@@ -9,7 +9,9 @@ CREATE TABLE IF NOT EXISTS books (
     publication_year INTEGER      NOT NULL DEFAULT 0,
     series           VARCHAR(255),
     volume           VARCHAR(50),
-    source           VARCHAR(50)
+    source           VARCHAR(50),
+    summary          TEXT,
+    tags             TEXT
 );
 
 CREATE TABLE IF NOT EXISTS user_books (

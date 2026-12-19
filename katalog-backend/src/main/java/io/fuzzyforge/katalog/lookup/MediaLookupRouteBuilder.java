@@ -35,8 +35,10 @@ import java.nio.charset.StandardCharsets;
 public class MediaLookupRouteBuilder extends RouteBuilder {
 
     public static final String DIRECT_LOOKUP_BARCODE = "direct:lookup-barcode";
+    public static final String DIRECT_SEARCH_MEDIA = "direct:search-media";
     public static final String HEADER_BARCODE = "katalogBarcode";
     public static final String HEADER_MEDIA_TYPE = "katalogMediaType";
+    public static final String HEADER_SEARCH_QUERY = "katalogSearchQuery";
     private static final String HEADER_TARGET_URL = "katalogTargetUrl";
 
     private static final String USER_AGENT = "Katalog/0.1 (https://github.com/fuzzyforge/katalog)";
@@ -44,6 +46,7 @@ public class MediaLookupRouteBuilder extends RouteBuilder {
 
     private final KatalogConfiguration config;
     private final JsonMapper jsonMapper;
+    private org.apache.camel.ProducerTemplate internalProducer;
 
     public MediaLookupRouteBuilder(final KatalogConfiguration config, final JsonMapper jsonMapper) {
         this.config = config;
@@ -52,9 +55,11 @@ public class MediaLookupRouteBuilder extends RouteBuilder {
 
     @Override
     public void configure() {
+        this.internalProducer = getContext().createProducerTemplate();
+
         onException(Exception.class)
                 .handled(true)
-                .log(LoggingLevel.WARN, "Lookup source error for barcode ${header.katalogBarcode}: ${exception.message}")
+                .log(LoggingLevel.WARN, "Lookup/search source error: ${exception.message}")
                 .setBody(constant((Object) null));
 
         from(DIRECT_LOOKUP_BARCODE)
@@ -225,6 +230,167 @@ public class MediaLookupRouteBuilder extends RouteBuilder {
                     final var barcode = exchange.getIn().getHeader(HEADER_BARCODE, String.class);
                     final var requested = exchange.getIn().getHeader(HEADER_MEDIA_TYPE, MediaType.class);
                     exchange.getIn().setBody(MediaParsers.parseDiscogs(barcode, json, requested, jsonMapper));
+                });
+
+        // === Recherche multi-critères (titre, auteur, année, genre, type) ===
+        from(DIRECT_SEARCH_MEDIA)
+                .routeId("katalog-search-media")
+                .process(exchange -> {
+                    final var q = exchange.getIn().getBody(MediaSearchQuery.class);
+                    exchange.getIn().setHeader(HEADER_SEARCH_QUERY, q);
+                })
+                .choice()
+                    .when(exchange -> {
+                        final var q = exchange.getIn().getHeader(HEADER_SEARCH_QUERY, MediaSearchQuery.class);
+                        return q != null && q.type() != null && q.type().isMusic();
+                    })
+                        .to("direct:search-musicbrainz")
+                    .otherwise()
+                        .to("direct:search-books-aggregated")
+                .end();
+
+        from("direct:search-books-aggregated")
+                .routeId("katalog-search-books-aggregated")
+                .process(exchange -> {
+                    final var q = exchange.getIn().getHeader(HEADER_SEARCH_QUERY, MediaSearchQuery.class);
+                    @SuppressWarnings("unchecked")
+                    final var googleResults = (java.util.List<Book>) internalProducer.requestBodyAndHeader(
+                            "direct:search-google-books", null, HEADER_SEARCH_QUERY, q, java.util.List.class);
+                    @SuppressWarnings("unchecked")
+                    final var olResults = (java.util.List<Book>) internalProducer.requestBodyAndHeader(
+                            "direct:search-openlibrary", null, HEADER_SEARCH_QUERY, q, java.util.List.class);
+                    var merged = MediaParsers.mergeSearchResults(
+                            googleResults != null ? googleResults : java.util.List.of(),
+                            olResults != null ? olResults : java.util.List.of(),
+                            q.year(),
+                            q.clampedLimit());
+                    if (q.type() == null && merged.size() < q.clampedLimit()) {
+                        @SuppressWarnings("unchecked")
+                        final var musicResults = (java.util.List<Book>) internalProducer.requestBodyAndHeader(
+                                "direct:search-musicbrainz", null, HEADER_SEARCH_QUERY,
+                                new MediaSearchQuery(q.query(), q.author(), q.year(), q.genre(), null, 4),
+                                java.util.List.class);
+                        if (musicResults != null && !musicResults.isEmpty()) {
+                            merged = MediaParsers.mergeSearchResults(merged, musicResults, q.year(), q.clampedLimit());
+                        }
+                    }
+                    exchange.getIn().setBody(merged);
+                });
+
+        from("direct:search-google-books")
+                .routeId("katalog-search-google-books")
+                .process(exchange -> {
+                    final var q = exchange.getIn().getHeader(HEADER_SEARCH_QUERY, MediaSearchQuery.class);
+                    final var parts = new java.util.ArrayList<String>();
+                    if (q.query() != null && !q.query().isBlank()) {
+                        parts.add(q.query().trim());
+                    }
+                    if (q.author() != null && !q.author().isBlank()) {
+                        parts.add("inauthor:" + q.author().trim());
+                    }
+                    if (q.genre() != null && !q.genre().isBlank()) {
+                        parts.add("subject:" + q.genre().trim());
+                    }
+                    if (parts.isEmpty() && q.year() != null) {
+                        parts.add(String.valueOf(q.year()));
+                    }
+                    final var encoded = URLEncoder.encode(String.join(" ", parts), StandardCharsets.UTF_8);
+                    final var apiKey = config.googleBooksApiKey() != null && !config.googleBooksApiKey().isBlank()
+                            ? "&key=" + config.googleBooksApiKey()
+                            : "";
+                    final var url = stripTrailingSlash(config.googleBooksBaseUrl())
+                            + "/books/v1/volumes?q=" + encoded + "&maxResults=" + q.clampedLimit() + apiKey + "&" + HTTP_OPTIONS;
+                    exchange.getIn().setHeader(HEADER_TARGET_URL, url);
+                    exchange.getIn().setHeader(Exchange.HTTP_METHOD, "GET");
+                    exchange.getIn().setHeader("User-Agent", USER_AGENT);
+                })
+                .toD("${header.katalogTargetUrl}")
+                .process(exchange -> {
+                    final var status = exchange.getIn().getHeader(Exchange.HTTP_RESPONSE_CODE, Integer.class);
+                    final var q = exchange.getIn().getHeader(HEADER_SEARCH_QUERY, MediaSearchQuery.class);
+                    if (status == null || status != 200) {
+                        exchange.getIn().setBody(java.util.List.of());
+                        return;
+                    }
+                    final var json = exchange.getIn().getBody(String.class);
+                    exchange.getIn().setBody(MediaParsers.parseGoogleBooksSearch(json, q.type(), jsonMapper));
+                });
+
+        from("direct:search-openlibrary")
+                .routeId("katalog-search-openlibrary")
+                .process(exchange -> {
+                    final var q = exchange.getIn().getHeader(HEADER_SEARCH_QUERY, MediaSearchQuery.class);
+                    final var params = new java.util.ArrayList<String>();
+                    if (q.query() != null && !q.query().isBlank()) {
+                        params.add("q=" + URLEncoder.encode(q.query().trim(), StandardCharsets.UTF_8));
+                    }
+                    if (q.author() != null && !q.author().isBlank()) {
+                        params.add("author=" + URLEncoder.encode(q.author().trim(), StandardCharsets.UTF_8));
+                    }
+                    if (q.genre() != null && !q.genre().isBlank()) {
+                        params.add("subject=" + URLEncoder.encode(q.genre().trim(), StandardCharsets.UTF_8));
+                    }
+                    if (q.year() != null) {
+                        params.add("first_publish_year=" + q.year());
+                    }
+                    params.add("limit=" + q.clampedLimit());
+                    params.add("fields=key,title,author_name,publisher,first_publish_year,cover_i,isbn,subject,first_sentence");
+                    final var url = stripTrailingSlash(config.openLibraryBaseUrl())
+                            + "/search.json?" + String.join("&", params) + "&" + HTTP_OPTIONS;
+                    exchange.getIn().setHeader(HEADER_TARGET_URL, url);
+                    exchange.getIn().setHeader(Exchange.HTTP_METHOD, "GET");
+                    exchange.getIn().setHeader("User-Agent", USER_AGENT);
+                })
+                .toD("${header.katalogTargetUrl}")
+                .process(exchange -> {
+                    final var status = exchange.getIn().getHeader(Exchange.HTTP_RESPONSE_CODE, Integer.class);
+                    final var q = exchange.getIn().getHeader(HEADER_SEARCH_QUERY, MediaSearchQuery.class);
+                    if (status == null || status != 200) {
+                        exchange.getIn().setBody(java.util.List.of());
+                        return;
+                    }
+                    final var json = exchange.getIn().getBody(String.class);
+                    exchange.getIn().setBody(MediaParsers.parseOpenLibrarySearch(json, q.type(), jsonMapper));
+                });
+
+        from("direct:search-musicbrainz")
+                .routeId("katalog-search-musicbrainz")
+                .throttle(1).timePeriodMillis(1000)
+                .process(exchange -> {
+                    final var q = exchange.getIn().getHeader(HEADER_SEARCH_QUERY, MediaSearchQuery.class);
+                    final var parts = new java.util.ArrayList<String>();
+                    if (q.query() != null && !q.query().isBlank()) {
+                        parts.add("release:\"" + q.query().trim().replace("\"", "") + "\"");
+                    }
+                    if (q.author() != null && !q.author().isBlank()) {
+                        parts.add("artist:\"" + q.author().trim().replace("\"", "") + "\"");
+                    }
+                    if (q.genre() != null && !q.genre().isBlank()) {
+                        parts.add("tag:\"" + q.genre().trim().replace("\"", "") + "\"");
+                    }
+                    if (q.year() != null) {
+                        parts.add("date:" + q.year() + "*");
+                    }
+                    final var encoded = URLEncoder.encode(String.join(" AND ", parts), StandardCharsets.UTF_8);
+                    final var url = stripTrailingSlash(config.musicBrainzBaseUrl())
+                            + "/ws/2/release/?query=" + encoded + "&fmt=json&limit=" + q.clampedLimit() + "&" + HTTP_OPTIONS;
+                    exchange.getIn().setHeader(HEADER_TARGET_URL, url);
+                    exchange.getIn().setHeader(Exchange.HTTP_METHOD, "GET");
+                    exchange.getIn().setHeader("User-Agent", USER_AGENT);
+                    exchange.getIn().setHeader("Accept", "application/json");
+                })
+                .toD("${header.katalogTargetUrl}")
+                .process(exchange -> {
+                    final var status = exchange.getIn().getHeader(Exchange.HTTP_RESPONSE_CODE, Integer.class);
+                    final var q = exchange.getIn().getHeader(HEADER_SEARCH_QUERY, MediaSearchQuery.class);
+                    if (status == null || status != 200) {
+                        exchange.getIn().setBody(java.util.List.of());
+                        return;
+                    }
+                    final var json = exchange.getIn().getBody(String.class);
+                    final var parsed = MediaParsers.parseMusicBrainzSearch(
+                            json, q.type(), config.coverArtArchiveBaseUrl(), jsonMapper);
+                    exchange.getIn().setBody(MediaParsers.mergeSearchResults(parsed, java.util.List.of(), q.year(), q.clampedLimit()));
                 });
     }
 

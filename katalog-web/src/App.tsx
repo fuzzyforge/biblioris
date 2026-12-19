@@ -31,6 +31,7 @@ import { DetailModal } from './components/DetailModal';
 import { MediaCover } from './components/MediaCover';
 import { loadPreferences, ProfileModal, savePreferences, type UserPreferences } from './components/ProfileModal';
 import { ScannerView } from './components/ScannerView';
+import { SearchView } from './components/SearchView';
 import {
   MEDIA_LABELS,
   SOURCE_LABELS,
@@ -43,11 +44,13 @@ import {
 } from './types';
 
 type Tab = 'library' | 'scanner' | 'wishlist';
+type AddMode = 'search' | 'scan';
 type SortKey = 'recent' | 'title' | 'author' | 'rating';
 const MEDIA_TYPES: MediaType[] = ['BOOK', 'BD', 'COMICS', 'CD', 'VINYL'];
 
 export function App() {
   const [tab, setTab] = useState<Tab>('library');
+  const [addMode, setAddMode] = useState<AddMode>('search');
   const [catalog, setCatalog] = useState<MediaItem[]>([]);
   const [library, setLibrary] = useState<LibraryEntry[]>([]);
   const [wishlist, setWishlist] = useState<WishlistEntry[]>([]);
@@ -191,9 +194,12 @@ export function App() {
     }
   };
 
+  const libraryIsbns = useMemo(() => new Set(library.map((e) => e.media.isbn)), [library]);
+  const wishlistIsbns = useMemo(() => new Set(wishlist.map((e) => e.media.isbn)), [wishlist]);
+
   const navItems: { id: Tab; label: string; icon: typeof Library }[] = [
     { id: 'library', label: `Bibliothèque (${library.length})`, icon: Library },
-    { id: 'scanner', label: 'Scanner / Ajouter', icon: ScanBarcode },
+    { id: 'scanner', label: 'Découvrir / Ajouter', icon: Search },
     { id: 'wishlist', label: `Wishlist (${wishlist.length})`, icon: Heart },
   ];
 
@@ -414,14 +420,51 @@ export function App() {
       )}
 
       {tab === 'scanner' && (
-        <ScannerView
-          defaultType={preferences.defaultScannerType}
-          onAdded={async (msg) => {
-            notify(msg);
-            await refresh();
-          }}
-          onError={(msg) => notify(msg, true)}
-        />
+        <div>
+          <div className="mode-switch" role="tablist" aria-label="Mode d'ajout">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={addMode === 'search'}
+              className={`mode-switch-btn ${addMode === 'search' ? 'active' : ''}`}
+              onClick={() => setAddMode('search')}
+            >
+              <Search size={16} />
+              Rechercher & Explorer
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={addMode === 'scan'}
+              className={`mode-switch-btn ${addMode === 'scan' ? 'active' : ''}`}
+              onClick={() => setAddMode('scan')}
+            >
+              <ScanBarcode size={16} />
+              Scanner / Saisie manuelle
+            </button>
+          </div>
+
+          {addMode === 'search' ? (
+            <SearchView
+              libraryIsbns={libraryIsbns}
+              wishlistIsbns={wishlistIsbns}
+              onAdded={async (msg) => {
+                notify(msg);
+                await refresh();
+              }}
+              onError={(msg) => notify(msg, true)}
+            />
+          ) : (
+            <ScannerView
+              defaultType={preferences.defaultScannerType}
+              onAdded={async (msg) => {
+                notify(msg);
+                await refresh();
+              }}
+              onError={(msg) => notify(msg, true)}
+            />
+          )}
+        </div>
       )}
 
       {tab === 'wishlist' && (

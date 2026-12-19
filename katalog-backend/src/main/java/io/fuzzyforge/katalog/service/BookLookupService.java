@@ -19,6 +19,7 @@ package io.fuzzyforge.katalog.service;
 import io.fuzzyforge.katalog.configuration.KatalogConfiguration;
 import io.fuzzyforge.katalog.lookup.MediaLookupRouteBuilder;
 import io.fuzzyforge.katalog.lookup.MediaParsers;
+import io.fuzzyforge.katalog.lookup.MediaSearchQuery;
 import io.fuzzyforge.katalog.model.Book;
 import io.fuzzyforge.katalog.model.MediaType;
 import io.yupiik.fusion.framework.api.scope.ApplicationScoped;
@@ -29,6 +30,7 @@ import org.apache.camel.ProducerTemplate;
 import org.apache.camel.impl.DefaultCamelContext;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.logging.Logger;
@@ -69,6 +71,18 @@ public class BookLookupService {
         final Book result = producerTemplate.requestBodyAndHeaders(
                 MediaLookupRouteBuilder.DIRECT_LOOKUP_BARCODE, normalized, headers, Book.class);
         return Optional.ofNullable(result);
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<Book> search(final MediaSearchQuery searchQuery) {
+        if (searchQuery == null || searchQuery.isEmpty()) {
+            return List.of();
+        }
+        log.info("Camel search q=" + searchQuery.query() + ", author=" + searchQuery.author()
+                + ", year=" + searchQuery.year() + ", genre=" + searchQuery.genre() + ", type=" + searchQuery.type());
+        final var results = (List<Book>) producerTemplate.requestBody(
+                MediaLookupRouteBuilder.DIRECT_SEARCH_MEDIA, searchQuery, List.class);
+        return results != null ? results : List.of();
     }
 
     @Destroy
