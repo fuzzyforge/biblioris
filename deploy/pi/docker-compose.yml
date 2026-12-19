@@ -39,7 +39,7 @@ services:
       start_period: 15s
 
   backend:
-    image: fuzzyforge/biblioris-backend:0.1.0-SNAPSHOT
+    image: ${BACKEND_IMAGE:-ghcr.io/fuzzyforge/biblioris-backend:latest}
     container_name: biblioris-backend
     restart: unless-stopped
     environment:
@@ -63,7 +63,7 @@ services:
         condition: service_healthy
 
   web:
-    image: fuzzyforge/biblioris-web:0.1.0-SNAPSHOT
+    image: ${WEB_IMAGE:-ghcr.io/fuzzyforge/biblioris-web:latest}
     container_name: biblioris-web
     restart: unless-stopped
     mem_limit: 48m

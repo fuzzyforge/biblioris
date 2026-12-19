@@ -28,22 +28,21 @@ Stack allégée (~450–500 Mo de RAM au total) conçue pour tourner confortable
 
 ---
 
-## 2. Builder les images ARM64 depuis ton PC (beaucoup plus rapide que sur le Pi)
+## 2. Images Docker multi-arch (`ghcr.io`)
 
-Depuis ton PC Linux, dans `~/projets/fuzzyforge/biblioris` :
+À chaque `git push` sur `master`, GitHub Actions (`.github/workflows/docker.yml`) build et publie automatiquement les images `linux/amd64` + `linux/arm64` :
+- `ghcr.io/fuzzyforge/biblioris-backend:latest`
+- `ghcr.io/fuzzyforge/biblioris-web:latest`
 
+> **Première publication uniquement** : passe la visibilité des deux packages en **Public** dans GitHub (*Organization `fuzzyforge` → Packages → Package settings → Change visibility*), pour que le Pi puisse faire `docker compose pull` sans `docker login`.
+
+Pour mettre à jour Biblioris sur le Pi par la suite :
 ```bash
-# 1. Backend ARM64 (via Jib)
-mvn -f biblioris-backend/pom.xml clean package jib:buildTar -Dimage.arch=arm64 -DskipTests
-
-# 2. Frontend PWA ARM64 (via Docker buildx)
-docker buildx build --platform linux/arm64 -t fuzzyforge/biblioris-web:0.1.0-SNAPSHOT --output type=docker,dest=/tmp/biblioris-web-arm64.tar biblioris-web
-
-# 3. Transférer et charger sur le Pi (remplacer pi@<IP_DU_PI>)
-scp biblioris-backend/target/jib-image.tar /tmp/biblioris-web-arm64.tar pi@<IP_DU_PI>:/tmp/
-ssh pi@<IP_DU_PI> "docker load -i /tmp/jib-image.tar && docker load -i /tmp/biblioris-web-arm64.tar && rm -f /tmp/jib-image.tar /tmp/biblioris-web-arm64.tar"
-rm -f /tmp/biblioris-web-arm64.tar
+cd ~/projets/biblioris/deploy/pi
+docker compose --profile caddy pull && docker compose --profile caddy up -d
 ```
+
+*(Option secours sans passer par GHCR : `./deploy/pi/deploy.sh` build en local et envoie en SSH.)*
 
 ---
 
