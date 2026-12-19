@@ -40,7 +40,21 @@ export interface UserMedia {
   status: ReadStatus;
   rating: number | null;
   review: string | null;
+  location?: string | null;
+  loanedTo?: string | null;
+  loanedAt?: string | null;
   addedAt: string;
+}
+
+export type BarcodeCheckStatus = 'IN_LIBRARY' | 'IN_WISHLIST' | 'AVAILABLE' | 'NOT_FOUND';
+
+export interface BarcodeCheckResult {
+  barcode: string;
+  status: BarcodeCheckStatus;
+  media: MediaItem | null;
+  userBook: UserMedia | null;
+  wishlistId: string | null;
+  ownedByOthersCount: number;
 }
 
 export interface WishlistItem {

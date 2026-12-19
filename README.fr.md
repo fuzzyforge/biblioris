@@ -38,7 +38,8 @@
 
 - **📚 Catalogue multi-médias** — Livres, bandes dessinées, comics, CD et vinyles avec couvertures, tags/genres, résumés, statuts de lecture/écoute, notes sur 5, avis personnels, statistiques de collection, tri et wishlist.
 - **🔎 Recherche multi-critères & exploration visuelle** — Cherchez et ajoutez des médias par titre, auteur/artiste, année, genre/tag ou type de média via **Google Books**, **Open Library** et **MusicBrainz**, avec cartes illustrées, tags cliquables, aperçu du résumé complet et ajout en 1 clic à la bibliothèque ou à la wishlist.
-- **📷 Scanner de codes-barres intégré** — Scan caméra en direct depuis la PWA ([html5-qrcode](https://github.com/mebjas/html5-qrcode)), recherche par code-barres ou ajout manuel direct (même sans code-barres).
+- **📷 Scanner de codes-barres & Mode Magasin** — Scan caméra en direct depuis la PWA ([html5-qrcode](https://github.com/mebjas/html5-qrcode)), recherche par code-barres, ajout manuel direct et **Mode Magasin / Disquaire** instantané (anti-doublon sur ta biblio, ta wishlist et les autres membres de l'instance).
+- **📍 Emplacements physiques & suivi de prêts** — Note où est rangé chaque exemplaire (autocomplétion + filtre par étagère) et suis tes prêts (badge sur la couverture avec nombre de jours, alerte à 30 jours et retour en 1 clic).
 - **🐪 Enrichissement automatique multi-sources ([Apache Camel 4.24](https://camel.apache.org/))** :
   - **ISBN (livres, BD, comics)** : [BnF SRU](https://www.bnf.fr/fr/api-et-jeux-de-donnees) → [Open Library](https://openlibrary.org/developers/api) → [Google Books](https://developers.google.com/books)
   - **EAN / UPC (CD, vinyles)** : [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) *(throttling 1 req/s + [Cover Art Archive](https://coverartarchive.org/))* → [Discogs](https://www.discogs.com/developers)

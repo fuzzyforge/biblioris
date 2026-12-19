@@ -23,9 +23,13 @@ import io.yupiik.fusion.persistence.api.TransactionManager;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @ApplicationScoped
 public class UserBookRepository {
+
+    private static final Logger log = Logger.getLogger(UserBookRepository.class.getName());
 
     private final ContextLessDatabase database;
     private final TransactionManager txMgr;
@@ -34,6 +38,23 @@ public class UserBookRepository {
                               final TransactionManager txMgr) {
         this.database = database;
         this.txMgr = txMgr;
+        ensureSchemaColumns();
+    }
+
+    private void ensureSchemaColumns() {
+        if (database == null || txMgr == null) {
+            return;
+        }
+        try {
+            txMgr.write(connection -> {
+                database.execute(connection, "ALTER TABLE user_books ADD COLUMN IF NOT EXISTS location VARCHAR(255)", b -> {});
+                database.execute(connection, "ALTER TABLE user_books ADD COLUMN IF NOT EXISTS loaned_to VARCHAR(128)", b -> {});
+                database.execute(connection, "ALTER TABLE user_books ADD COLUMN IF NOT EXISTS loaned_at TIMESTAMP", b -> {});
+                return null;
+            });
+        } catch (final RuntimeException e) {
+            log.log(Level.WARNING, "Unable to auto-migrate user_books columns (location, loaned_to, loaned_at)", e);
+        }
     }
 
     public List<UserBookEntity> findAllByUserId(final String userId) {
@@ -57,6 +78,16 @@ public class UserBookRepository {
                                 "SELECT * FROM user_books WHERE user_id = ? AND book_id = ?",
                                 b -> b.bind(userId).bind(bookId))
                         .stream().findFirst());
+    }
+
+    public int countOtherOwners(final String bookId, final String excludeUserId) {
+        return txMgr.read(connection ->
+                (int) database.query(connection, UserBookEntity.class,
+                                "SELECT * FROM user_books WHERE book_id = ?",
+                                b -> b.bind(bookId))
+                        .stream()
+                        .filter(e -> !excludeUserId.equals(e.userId()))
+                        .count());
     }
 
     public UserBookEntity save(final UserBookEntity userBook) {

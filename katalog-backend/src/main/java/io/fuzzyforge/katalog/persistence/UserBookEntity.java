@@ -16,6 +16,7 @@
 
 package io.fuzzyforge.katalog.persistence;
 
+import io.fuzzyforge.katalog.model.UserBook;
 import io.yupiik.fusion.framework.build.api.json.JsonModel;
 import io.yupiik.fusion.framework.build.api.persistence.Column;
 import io.yupiik.fusion.framework.build.api.persistence.Id;
@@ -34,6 +35,9 @@ public record UserBookEntity(
         @Column(name = "status") String status,
         @Column(name = "rating") Integer rating,
         @Column(name = "review") String review,
+        @Column(name = "location") String location,
+        @Column(name = "loaned_to") String loanedTo,
+        @Column(name = "loaned_at") LocalDateTime loanedAt,
         @Column(name = "added_at") LocalDateTime addedAt
 ) {
     @OnInsert
@@ -42,8 +46,12 @@ public record UserBookEntity(
                 ? new UserBookEntity(
                 UUID.randomUUID().toString(),
                 userId != null && !userId.isBlank() ? userId : "local",
-                bookId, status, rating, review,
+                bookId, status, rating, review, location, loanedTo, loanedAt,
                 addedAt != null ? addedAt : LocalDateTime.now())
                 : this;
+    }
+
+    public UserBook toModel() {
+        return new UserBook(id, bookId, status, rating, review, location, loanedTo, loanedAt, addedAt);
     }
 }

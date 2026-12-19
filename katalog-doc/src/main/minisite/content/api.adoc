@@ -18,6 +18,7 @@ All `/api/*` endpoints (except `/api/auth/config`) require an `Authorization: Be
 | `GET` | `/api/books` | Lists all media entries in the shared catalog.
 | `GET` | `/api/books/{id}` | Retrieves a single media entry by ID.
 | `GET` | `/api/books/search?q=...&author=...&year=...&genre=...&type=...&limit=...` | Multi-criteria search across Google Books, Open Library, and MusicBrainz (deduplicated, with covers, tags, and summaries).
+| `GET` | `/api/books/check/{code}?type=...` | Shop Mode check: returns `IN_LIBRARY`, `IN_WISHLIST`, `AVAILABLE`, or `NOT_FOUND`, plus `ownedByOthersCount` and Camel fallback lookup.
 | `GET` | `/api/books/lookup/{code}?type=BOOK\|BD\|COMICS\|CD\|VINYL` | Queries Apache Camel routes (BnF / Open Library / Google Books / MusicBrainz / Discogs) without persisting.
 | `POST` | `/api/books/isbn/{code}?type=...` | Runs Camel lookup and persists the entry in the catalog (idempotent if already present).
 | `POST` | `/api/books` | Persists a media entry (`Book` JSON payload, including optional `summary`, `tags`, and `source`).
@@ -47,7 +48,7 @@ curl -H "Authorization: Bearer $TOKEN" \
 
 | `GET` | `/api/user-books` | Lists the current user's library entries.
 | `POST` | `/api/user-books/{bookId}` | Adds a catalog item to the current user's library.
-| `PUT` | `/api/user-books/{id}` | Updates status (`TO_READ`, `READING`, `READ`), rating (`1`–`5`), and `review`.
+| `PUT` | `/api/user-books/{id}` | Updates status (`TO_READ`, `READING`, `READ`), rating (`1`–`5`), `review`, physical `location`, and loan info (`loanedTo`, `loanedAt`).
 | `DELETE` | `/api/user-books/{id}` | Removes an entry from the current user's library.
 |===
 

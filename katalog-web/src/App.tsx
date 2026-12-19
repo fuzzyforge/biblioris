@@ -15,7 +15,20 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Heart, Library, LogIn, Plus, ScanBarcode, Search, Star, Trash2, User, X } from 'lucide-react';
+import {
+  HandHeart,
+  Heart,
+  Library,
+  LogIn,
+  MapPin,
+  Plus,
+  ScanBarcode,
+  Search,
+  Star,
+  Trash2,
+  User,
+  X,
+} from 'lucide-react';
 import { api } from './api';
 import {
   fetchAuthConfig,
@@ -59,6 +72,8 @@ export function App() {
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<MediaType | 'ALL'>('ALL');
   const [statusFilter, setStatusFilter] = useState<ReadStatus | 'ALL'>('ALL');
+  const [loanedOnly, setLoanedOnly] = useState(false);
+  const [locationFilter, setLocationFilter] = useState<string>('ALL');
   const [sortBy, setSortBy] = useState<SortKey>('recent');
   const [selected, setSelected] = useState<LibraryEntry | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -141,16 +156,30 @@ export function App() {
     refresh();
   }, [authReady, authConfig, token, refresh]);
 
+  const existingLocations = useMemo(() => {
+    const locs = new Set<string>();
+    for (const entry of library) {
+      if (entry.userMedia.location?.trim()) {
+        locs.add(entry.userMedia.location.trim());
+      }
+    }
+    return [...locs].sort((a, b) => a.localeCompare(b, 'fr'));
+  }, [library]);
+
   const filteredLibrary = useMemo(() => {
     const q = query.trim().toLowerCase();
     const filtered = library.filter(({ media, userMedia }) => {
       if (typeFilter !== 'ALL' && media.type !== typeFilter) return false;
       if (statusFilter !== 'ALL' && userMedia.status !== statusFilter) return false;
+      if (loanedOnly && !userMedia.loanedTo?.trim()) return false;
+      if (locationFilter !== 'ALL' && (userMedia.location?.trim() ?? '') !== locationFilter) return false;
       if (!q) return true;
       return (
         media.title.toLowerCase().includes(q) ||
         media.author.toLowerCase().includes(q) ||
         (media.publisher?.toLowerCase().includes(q) ?? false) ||
+        (userMedia.location?.toLowerCase().includes(q) ?? false) ||
+        (userMedia.loanedTo?.toLowerCase().includes(q) ?? false) ||
         media.isbn.toLowerCase().includes(q)
       );
     });
@@ -160,17 +189,18 @@ export function App() {
       if (sortBy === 'rating') return (b.userMedia.rating ?? 0) - (a.userMedia.rating ?? 0);
       return (b.userMedia.addedAt ?? '').localeCompare(a.userMedia.addedAt ?? '');
     });
-  }, [library, query, typeFilter, statusFilter, sortBy]);
+  }, [library, query, typeFilter, statusFilter, loanedOnly, locationFilter, sortBy]);
 
   const stats = useMemo(() => {
     const finished = library.filter((e) => e.userMedia.status === 'READ').length;
     const inProgress = library.filter((e) => e.userMedia.status === 'READING').length;
+    const loaned = library.filter((e) => Boolean(e.userMedia.loanedTo?.trim())).length;
     const rated = library.filter((e) => (e.userMedia.rating ?? 0) > 0);
     const avgRating =
       rated.length > 0
         ? (rated.reduce((sum, e) => sum + (e.userMedia.rating ?? 0), 0) / rated.length).toFixed(1)
         : null;
-    return { total: library.length, finished, inProgress, avgRating };
+    return { total: library.length, finished, inProgress, loaned, avgRating };
   }, [library]);
 
   const moveWishlistToLibrary = async (entry: WishlistEntry) => {
@@ -288,6 +318,15 @@ export function App() {
                 <span className="stat-label">En cours</span>
                 <span className="stat-value">{stats.inProgress}</span>
               </div>
+              {stats.loaned > 0 && (
+                <div className="stat-card">
+                  <span className="stat-label">Prêtés</span>
+                  <span className="stat-value amber">
+                    <HandHeart size={16} />
+                    {stats.loaned}
+                  </span>
+                </div>
+              )}
               <div className="stat-card">
                 <span className="stat-label">Note moy.</span>
                 <span className="stat-value amber">
@@ -324,6 +363,21 @@ export function App() {
                   </button>
                 )}
               </div>
+              {existingLocations.length > 0 && (
+                <select
+                  className="select"
+                  value={locationFilter}
+                  onChange={(e) => setLocationFilter(e.target.value)}
+                  aria-label="Filtrer par emplacement"
+                >
+                  <option value="ALL">Tous emplacements</option>
+                  {existingLocations.map((loc) => (
+                    <option key={loc} value={loc}>
+                      📍 {loc}
+                    </option>
+                  ))}
+                </select>
+              )}
               <select
                 className="select"
                 value={sortBy}
@@ -362,6 +416,18 @@ export function App() {
                   {s === 'ALL' ? 'Tous statuts' : STATUS_LABELS[s]}
                 </button>
               ))}
+              {stats.loaned > 0 && (
+                <>
+                  <span className="chip-divider" />
+                  <button
+                    className={`chip ${loanedOnly ? 'active' : ''}`}
+                    onClick={() => setLoanedOnly((v) => !v)}
+                  >
+                    <HandHeart size={12} style={{ marginRight: 5, verticalAlign: '-1px' }} />
+                    Prêtés ({stats.loaned})
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
@@ -387,15 +453,32 @@ export function App() {
               {filteredLibrary.map((entry) => {
                 const { media, userMedia } = entry;
                 const isMusic = media.type === 'CD' || media.type === 'VINYL';
+                const loanDays = userMedia.loanedAt
+                  ? Math.max(0, Math.floor((Date.now() - new Date(userMedia.loanedAt).getTime()) / 86400000))
+                  : null;
+                const loanOverdue = loanDays !== null && loanDays >= 30;
                 return (
                   <article key={userMedia.id} className="card" onClick={() => setSelected(entry)}>
                     <div className={`cover ${isMusic ? 'square' : ''}`}>
                       <MediaCover coverUrl={media.coverUrl} title={media.title} type={media.type} showFallbackTitle />
                       <span className="badge-type" data-type={media.type}>{MEDIA_LABELS[media.type] ?? media.type}</span>
+                      {userMedia.loanedTo && (
+                        <span className={`badge-loan ${loanOverdue ? 'overdue' : ''}`}>
+                          <HandHeart size={11} />
+                          {userMedia.loanedTo}
+                          {loanDays !== null ? ` · ${loanDays}j` : ''}
+                        </span>
+                      )}
                     </div>
                     <div className="card-body">
                       <div className="card-title">{media.title}</div>
                       <div className="card-sub">{media.author}</div>
+                      {userMedia.location && (
+                        <div className="card-location">
+                          <MapPin size={11} />
+                          <span>{userMedia.location}</span>
+                        </div>
+                      )}
                       <div className="card-meta">
                         <span>
                           {STATUS_LABELS[userMedia.status]}
@@ -533,6 +616,7 @@ export function App() {
       {selected && (
         <DetailModal
           entry={selected}
+          existingLocations={existingLocations}
           onClose={() => setSelected(null)}
           onUpdated={(msg) => {
             notify(msg ?? 'Fiche mise à jour');

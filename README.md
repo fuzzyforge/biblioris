@@ -38,7 +38,8 @@
 
 - **📚 Multi-media catalog** — Books, graphic novels (BD), comics, CDs, and vinyls with covers, tags/genres, summaries, reading/listening status, 5-star ratings, personal reviews, collection stats, sorting, and wishlist.
 - **🔎 Multi-criteria search & visual browsing** — Discover and add media by title, author/artist, publication year, genre/tag, or media type across **Google Books**, **Open Library**, and **MusicBrainz**, with rich cover cards, clickable genre tags, full summary preview, and 1-click add to Library or Wishlist.
-- **📷 Built-in barcode scanner** — Live camera scanning directly in the PWA ([html5-qrcode](https://github.com/mebjas/html5-qrcode)), manual barcode lookup, or direct custom entry without a barcode.
+- **📷 Built-in barcode scanner & Shop Mode** — Live camera scanning directly in the PWA ([html5-qrcode](https://github.com/mebjas/html5-qrcode)), manual barcode lookup, direct custom entry, and an instant **Shop / Record Store Mode** (anti-duplicate check against your library, wishlist, and other members on the same instance).
+- **📍 Physical locations & loan tracking** — Tag where each item lives on your shelves (with autocomplete & location filter) and track who you lent a book or vinyl to (with elapsed days badge, 30-day overdue highlight, and 1-click return).
 - **🐪 Automatic multi-source enrichment ([Apache Camel 4.24](https://camel.apache.org/))** :
   - **ISBN (books, BD, comics)** : [BnF SRU](https://www.bnf.fr/fr/api-et-jeux-de-donnees) → [Open Library](https://openlibrary.org/developers/api) → [Google Books](https://developers.google.com/books)
   - **EAN / UPC (CDs, vinyls)** : [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) *(1 req/s throttling + [Cover Art Archive](https://coverartarchive.org/))* → [Discogs](https://www.discogs.com/developers)

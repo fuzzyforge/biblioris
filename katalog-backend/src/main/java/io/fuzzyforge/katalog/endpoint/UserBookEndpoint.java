@@ -26,6 +26,7 @@ import io.yupiik.fusion.http.server.api.Request;
 import io.yupiik.fusion.http.server.api.Response;
 import io.yupiik.fusion.json.JsonMapper;
 
+import java.time.LocalDateTime;
 import java.util.logging.Logger;
 
 @ApplicationScoped
@@ -54,8 +55,7 @@ public class UserBookEndpoint {
         }
         final var userBooks = userBookRepository.findAllByUserId(userIdOpt.get())
                 .stream()
-                .map(e -> new UserBook(e.id(), e.bookId(), e.status(),
-                        e.rating(), e.review(), e.addedAt()))
+                .map(UserBookEntity::toModel)
                 .toList();
         return Response.of()
                 .status(200)
@@ -81,13 +81,12 @@ public class UserBookEndpoint {
                     .body("{\"error\":\"Élément déjà dans votre bibliothèque\"}")
                     .build();
         }
-        final var entity = new UserBookEntity(null, userId, bookId, "TO_READ", null, null, null);
+        final var entity = new UserBookEntity(null, userId, bookId, "TO_READ", null, null, null, null, null, null);
         final var saved = userBookRepository.save(entity);
         return Response.of()
                 .status(201)
                 .header("Content-Type", "application/json")
-                .body(jsonMapper.toString(new UserBook(saved.id(), saved.bookId(),
-                        saved.status(), saved.rating(), saved.review(), saved.addedAt())))
+                .body(jsonMapper.toString(saved.toModel()))
                 .build();
     }
 
@@ -109,21 +108,39 @@ public class UserBookEndpoint {
                     .body("{\"error\":\"UserBook non trouvé\"}")
                     .build();
         }
+        final var current = existing.get();
+        final var normalizedLocation = userBook.location() != null && !userBook.location().isBlank()
+                ? userBook.location().trim()
+                : null;
+        final var normalizedLoanedTo = userBook.loanedTo() != null && !userBook.loanedTo().isBlank()
+                ? userBook.loanedTo().trim()
+                : null;
+        final LocalDateTime normalizedLoanedAt;
+        if (normalizedLoanedTo == null) {
+            normalizedLoanedAt = null;
+        } else if (userBook.loanedAt() != null) {
+            normalizedLoanedAt = userBook.loanedAt();
+        } else if (normalizedLoanedTo.equals(current.loanedTo()) && current.loanedAt() != null) {
+            normalizedLoanedAt = current.loanedAt();
+        } else {
+            normalizedLoanedAt = LocalDateTime.now();
+        }
         final var entity = new UserBookEntity(
                 id,
                 userId,
-                existing.get().bookId(),
-                userBook.status(),
+                current.bookId(),
+                userBook.status() != null ? userBook.status() : current.status(),
                 userBook.rating(),
                 userBook.review(),
-                existing.get().addedAt());
+                normalizedLocation,
+                normalizedLoanedTo,
+                normalizedLoanedAt,
+                current.addedAt());
         final var updated = userBookRepository.update(entity);
         return Response.of()
                 .status(200)
                 .header("Content-Type", "application/json")
-                .body(jsonMapper.toString(new UserBook(
-                        updated.id(), updated.bookId(), updated.status(),
-                        updated.rating(), updated.review(), updated.addedAt())))
+                .body(jsonMapper.toString(updated.toModel()))
                 .build();
     }
 

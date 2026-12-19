@@ -30,7 +30,16 @@ image::{minisiteBase}/images/screenshot-scanner.png[Scanner and manual entry in 
 4. Katalog automatically queries multiple public databases (https://www.bnf.fr/fr/api-et-jeux-de-donnees[BnF], https://openlibrary.org/developers/api[Open Library], https://developers.google.com/books[Google Books] for books/BD; https://musicbrainz.org/doc/MusicBrainz_API[MusicBrainz] and https://www.discogs.com/developers[Discogs] for CDs/vinyls) and displays the pre-filled card.
 5. Click **Add to my library** or **Add to wishlist**.
 
-=== 3. Manual barcode lookup & custom creation
+=== 3. Shop / Record Store Mode (instant duplicate check)
+
+In **Scanner / Manual entry**, enable the **Shop Mode** button when browsing a bookstore, record shop, or flea market:
+
+* Scan or type any barcode to get an instant color-coded verdict:
+  * **Green — Already in your library**: displays your shelf location, rating, and active loan if any.
+  * **Violet — In your wishlist!**: includes a 1-click **Buy → Move to library** button.
+  * **Sky blue — Not in your collection yet**: shows whether another member of your Katalog instance already owns it, with 1-click add to Library or Wishlist.
+
+=== 4. Manual barcode lookup & custom creation
 
 If the barcode is damaged or you don't have a camera handy, type the ISBN (10 or 13 digits) or EAN/UPC directly in the search field and click **Search**. For rare editions, indie vinyls, or items not listed in public databases, use the **Manual add** form (title, author/artist, type, publisher/label, series, volume, year).
 
@@ -38,9 +47,9 @@ If the barcode is damaged or you don't have a camera handy, type the ISBN (10 or
 
 In the **Library** tab:
 
-* **Search bar**: filters in real time by title, author/artist, publisher, or barcode.
+* **Search bar**: filters in real time by title, author/artist, publisher, shelf location, borrower name, or barcode.
 * **Type filters**: `All`, `Book`, `BD`, `Comics`, `CD`, `Vinyl`.
-* **Status filters**: `All statuses`, `To discover`, `In progress`, `Finished`.
+* **Status & loan filters**: `All statuses`, `To discover`, `In progress`, `Finished`, plus a dedicated `Loaned (N)` filter and a **Location** selector.
 
 == Rate, review, and update an item
 
@@ -52,6 +61,7 @@ image::{minisiteBase}/images/screenshot-detail.png[Media detail modal in Katalog
 * View the item's **genre tags** and **summary** (when enriched from catalog search).
 * Update the **status** (`To discover`, `In progress`, `Finished`).
 * Assign a **1 to 5 star rating**.
+* Set a **physical shelf location** (with autocomplete from your existing locations) and track an active **loan** (borrower name, elapsed days badge, 1-click return).
 * Write a personal **review / notes**.
 * Click **Save** (or remove the item from your library).
 

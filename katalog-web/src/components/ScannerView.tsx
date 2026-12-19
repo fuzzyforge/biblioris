@@ -16,9 +16,29 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
-import { Camera, CameraOff, Heart, Loader2, PenLine, Plus, Search } from 'lucide-react';
+import {
+  Camera,
+  CameraOff,
+  CheckCircle2,
+  HandHeart,
+  Heart,
+  Loader2,
+  MapPin,
+  PenLine,
+  Plus,
+  Search,
+  ShoppingBag,
+  Sparkles,
+  Users,
+} from 'lucide-react';
 import { api } from '../api';
-import { MEDIA_LABELS, SOURCE_LABELS, type MediaItem, type MediaType } from '../types';
+import {
+  MEDIA_LABELS,
+  SOURCE_LABELS,
+  type BarcodeCheckResult,
+  type MediaItem,
+  type MediaType,
+} from '../types';
 import { MediaCover } from './MediaCover';
 
 interface ScannerViewProps {
@@ -34,6 +54,8 @@ export function ScannerView({ defaultType = '', onAdded, onError }: ScannerViewP
   const [selectedType, setSelectedType] = useState<MediaType | ''>(defaultType);
   const [scanning, setScanning] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [shopMode, setShopMode] = useState(false);
+  const [shopResult, setShopResult] = useState<BarcodeCheckResult | null>(null);
   const [found, setFound] = useState<MediaItem | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [showManual, setShowManual] = useState(false);
@@ -98,8 +120,15 @@ export function ScannerView({ defaultType = '', onAdded, onError }: ScannerViewP
     if (!clean) return;
     setLoading(true);
     setFound(null);
+    setShopResult(null);
     setNotFound(false);
     try {
+      if (shopMode) {
+        const res = await api.checkBarcode(clean, type);
+        setShopResult(res);
+        setShowManual(false);
+        return;
+      }
       const item = await api.lookupBarcode(clean, type);
       if (item) {
         setFound(item);
@@ -111,6 +140,61 @@ export function ScannerView({ defaultType = '', onAdded, onError }: ScannerViewP
       }
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Erreur lors de la recherche');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleBuyFromWishlist = async (result: BarcodeCheckResult) => {
+    if (!result.media || !result.wishlistId) return;
+    setLoading(true);
+    try {
+      await api.addToLibrary(result.media.id);
+      await api.removeFromWishlist(result.wishlistId);
+      onAdded(`« ${result.media.title} » acheté et déplacé dans ta bibliothèque !`);
+      setShopResult({ ...result, status: 'IN_LIBRARY', wishlistId: null });
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Erreur lors du transfert');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSaveItemTo = async (item: MediaItem, destination: 'library' | 'wishlist') => {
+    setLoading(true);
+    try {
+      let catalogItem: MediaItem;
+      if (item.id) {
+        catalogItem = item;
+      } else {
+        try {
+          catalogItem = await api.addByBarcode(item.isbn, item.type);
+        } catch {
+          const all = await api.getCatalog();
+          const existing = all.find((b) => b.isbn === item.isbn);
+          if (!existing) throw new Error('Impossible d’enregistrer la fiche');
+          catalogItem = existing;
+        }
+      }
+      if (destination === 'library') {
+        await api.addToLibrary(catalogItem.id);
+        onAdded(`« ${catalogItem.title} » ajouté à ta bibliothèque`);
+        if (shopMode && shopResult) {
+          setShopResult({ ...shopResult, status: 'IN_LIBRARY', media: catalogItem });
+        }
+      } else {
+        await api.addToWishlist(catalogItem.id);
+        onAdded(`« ${catalogItem.title} » ajouté à ta wishlist`);
+        if (shopMode && shopResult) {
+          setShopResult({ ...shopResult, status: 'IN_WISHLIST', media: catalogItem });
+        }
+      }
+      if (!shopMode) {
+        setFound(null);
+        setBarcode('');
+      }
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Erreur lors de l’ajout');
     } finally {
       setLoading(false);
     }
@@ -201,7 +285,31 @@ export function ScannerView({ defaultType = '', onAdded, onError }: ScannerViewP
   return (
     <div>
       <div className="panel">
-        <h2>Scanner ou saisir un code-barres (ISBN / EAN / UPC)</h2>
+        <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
+          <h2 style={{ margin: 0 }}>
+            {shopMode
+              ? 'Mode Magasin / Disquaire — Vérification instantanée'
+              : 'Scanner ou saisir un code-barres (ISBN / EAN / UPC)'}
+          </h2>
+          <button
+            type="button"
+            className={`btn ${shopMode ? 'btn-shop-active' : ''}`}
+            onClick={() => {
+              setShopMode((v) => !v);
+              setShopResult(null);
+              setFound(null);
+              setNotFound(false);
+            }}
+          >
+            <ShoppingBag size={16} />
+            {shopMode ? 'Mode Magasin actif' : 'Mode Magasin'}
+          </button>
+        </div>
+        {shopMode && (
+          <p className="card-sub" style={{ whiteSpace: 'normal', margin: '0 0 12px' }}>
+            Scanne ou saisis un code-barres en librairie, chez ton disquaire ou en brocante pour savoir instantanément si tu l’as déjà, s’il est dans ta wishlist ou chez un autre membre.
+          </p>
+        )}
         <div className="row">
           <input
             className="input"
@@ -269,6 +377,143 @@ export function ScannerView({ defaultType = '', onAdded, onError }: ScannerViewP
           className="scanner-box"
           style={{ display: scanning ? 'block' : 'none' }}
         />
+
+        {shopResult && (
+          <div className={`shop-banner shop-${shopResult.status.toLowerCase()}`}>
+            <div className="shop-banner-head">
+              {shopResult.status === 'IN_LIBRARY' && (
+                <>
+                  <CheckCircle2 size={22} />
+                  <span>Déjà dans ta bibliothèque !</span>
+                </>
+              )}
+              {shopResult.status === 'IN_WISHLIST' && (
+                <>
+                  <Heart size={22} />
+                  <span>Dans ta wishlist !</span>
+                </>
+              )}
+              {shopResult.status === 'AVAILABLE' && (
+                <>
+                  <Sparkles size={22} />
+                  <span>Pas encore dans ta collection</span>
+                </>
+              )}
+              {shopResult.status === 'NOT_FOUND' && (
+                <>
+                  <Search size={22} />
+                  <span>Code-barres inconnu ({shopResult.barcode})</span>
+                </>
+              )}
+            </div>
+
+            {shopResult.ownedByOthersCount > 0 && (
+              <div className="shop-others-pill">
+                <Users size={14} />
+                Déjà dans la bibliothèque de {shopResult.ownedByOthersCount} autre
+                {shopResult.ownedByOthersCount > 1 ? 's membres' : ' membre'} sur cette instance
+              </div>
+            )}
+
+            {shopResult.media && (
+              <div className="preview" style={{ marginTop: 12, paddingTop: 12 }}>
+                <div
+                  className="preview-cover"
+                  style={{
+                    aspectRatio:
+                      shopResult.media.type === 'CD' || shopResult.media.type === 'VINYL' ? '1 / 1' : '3 / 4',
+                  }}
+                >
+                  <MediaCover
+                    coverUrl={shopResult.media.coverUrl}
+                    title={shopResult.media.title}
+                    type={shopResult.media.type}
+                  />
+                </div>
+                <div className="preview-info">
+                  <h3 style={{ margin: '0 0 4px' }}>{shopResult.media.title}</h3>
+                  <p className="card-sub" style={{ margin: '0 0 6px' }}>
+                    {shopResult.media.author}
+                    {shopResult.media.publisher ? ` · ${shopResult.media.publisher}` : ''}
+                    {shopResult.media.publicationYear ? ` (${shopResult.media.publicationYear})` : ''}
+                  </p>
+
+                  {shopResult.status === 'IN_LIBRARY' && shopResult.userBook && (
+                    <div className="chips" style={{ marginBottom: 10 }}>
+                      {shopResult.userBook.location && (
+                        <span className="chip active">
+                          <MapPin size={12} style={{ marginRight: 4, verticalAlign: '-1px' }} />
+                          {shopResult.userBook.location}
+                        </span>
+                      )}
+                      {shopResult.userBook.loanedTo && (
+                        <span className="chip" style={{ borderColor: 'var(--accent)', color: 'var(--accent-hover)' }}>
+                          <HandHeart size={12} style={{ marginRight: 4, verticalAlign: '-1px' }} />
+                          Prêté à {shopResult.userBook.loanedTo}
+                        </span>
+                      )}
+                      {shopResult.userBook.rating && (
+                        <span className="chip">★ {shopResult.userBook.rating}/5</span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="row" style={{ marginTop: 10 }}>
+                    {shopResult.status === 'IN_WISHLIST' && (
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        disabled={loading}
+                        onClick={() => handleBuyFromWishlist(shopResult)}
+                      >
+                        <Plus size={16} />
+                        Je l’achète → Acquis
+                      </button>
+                    )}
+                    {shopResult.status === 'AVAILABLE' && (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          disabled={loading}
+                          onClick={() => handleSaveItemTo(shopResult.media!, 'library')}
+                        >
+                          <Plus size={16} />
+                          Ajouter à ma bibliothèque
+                        </button>
+                        <button
+                          type="button"
+                          className="btn"
+                          disabled={loading}
+                          onClick={() => handleSaveItemTo(shopResult.media!, 'wishlist')}
+                        >
+                          <Heart size={16} />
+                          Wishlist
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {shopResult.status === 'NOT_FOUND' && (
+              <div className="row" style={{ marginTop: 10 }}>
+                <button
+                  type="button"
+                  className="btn btn-sky"
+                  onClick={() => {
+                    setShowManual(true);
+                    setNotFound(true);
+                  }}
+                >
+                  <PenLine size={15} />
+                  Créer manuellement
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {found && (
           <div className="preview">

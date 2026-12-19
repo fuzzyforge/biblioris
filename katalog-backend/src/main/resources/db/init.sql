@@ -21,6 +21,9 @@ CREATE TABLE IF NOT EXISTS user_books (
     status      VARCHAR(20)  NOT NULL DEFAULT 'TO_READ',
     rating      INTEGER      CHECK (rating BETWEEN 1 AND 5),
     review      TEXT,
+    location    VARCHAR(255),
+    loaned_to   VARCHAR(128),
+    loaned_at   TIMESTAMP,
     added_at    TIMESTAMP    NOT NULL DEFAULT NOW(),
     UNIQUE (user_id, book_id)
 );

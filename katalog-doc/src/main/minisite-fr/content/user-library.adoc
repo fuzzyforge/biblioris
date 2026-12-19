@@ -30,7 +30,16 @@ image::{minisiteBase}/images/screenshot-scanner.png[Scanner et ajout de média d
 4. Katalog interroge automatiquement plusieurs bases (BnF, Open Library, Google Books pour les livres/BD ; MusicBrainz et Discogs pour les CD/vinyles) et affiche la fiche pré-remplie.
 5. Cliquez sur **Ajouter à ma bibliothèque** ou **Ajouter à la wishlist**.
 
-=== 3. Par saisie du code-barres ou création manuelle
+=== 3. Mode Magasin / Disquaire (anti-doublon instantané)
+
+Dans **Scanner / Saisie manuelle**, activez le bouton **Mode Magasin** lorsque vous êtes en librairie, chez un disquaire ou en brocante :
+
+* Scannez ou saisissez un code-barres pour obtenir un verdict immédiat :
+  * **Vert — Déjà dans ta bibliothèque** : rappelle votre emplacement physique, votre note et un éventuel prêt en cours.
+  * **Violet — Dans ta wishlist !** : bouton en 1 clic **Je l'achète → Acquis**.
+  * **Bleu — Pas encore dans ta collection** : indique si un autre membre de votre instance le possède déjà, avec ajout rapide à la bibliothèque ou à la wishlist.
+
+=== 4. Par saisie du code-barres ou création manuelle
 
 Si le code-barres est abîmé ou sans caméra, tapez directement l'ISBN (10 ou 13 chiffres) ou l'EAN/UPC dans le champ de recherche puis cliquez sur **Rechercher**. Pour une édition rare, un fanzine, un vinyle indépendant ou un tirage de tête introuvable dans les bases publiques, utilisez le formulaire **Ajout manuel** (titre, auteur/artiste, type, éditeur/label, série, tome, année).
 
@@ -38,9 +47,9 @@ Si le code-barres est abîmé ou sans caméra, tapez directement l'ISBN (10 ou 1
 
 Dans l'onglet **Bibliothèque** :
 
-* **Barre de recherche** : filtre en temps réel par titre, auteur/artiste, éditeur ou code-barres.
+* **Barre de recherche** : filtre en temps réel par titre, auteur/artiste, éditeur, emplacement physique, emprunteur ou code-barres.
 * **Filtres par type** : `Tous`, `Livre`, `BD`, `Comics`, `CD`, `Vinyle`.
-* **Filtres par statut** : `Tous statuts`, `À lire`, `En cours`, `Lu`.
+* **Filtres par statut & prêt** : `Tous statuts`, `À découvrir`, `En cours`, `Terminé`, plus un filtre `Prêtés (N)` et un sélecteur **Emplacement**.
 
 == Noter, commenter et mettre à jour une fiche
 
@@ -52,6 +61,7 @@ image::{minisiteBase}/images/screenshot-detail.png[Fiche détaillée d'un média
 * Consultez les **tags / genres** et le **résumé** du média (lorsqu'ils sont renseignés).
 * Changez le **statut** (`À découvrir`, `En cours`, `Terminé`).
 * Attribuez une **note de 1 à 5 étoiles**.
+* Renseignez un **emplacement physique** (avec autocomplétion sur vos étagères existantes) et suivez un **prêt en cours** (nom de la personne, badge avec nombre de jours, retour en 1 clic).
 * Rédigez un **avis / commentaire** personnel.
 * Cliquez sur **Enregistrer** (ou **Retirer de ma bibliothèque** si vous avez prêté/vendu l'exemplaire).
 

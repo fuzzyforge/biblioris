@@ -18,10 +18,13 @@ package io.fuzzyforge.katalog.endpoint;
 
 import io.fuzzyforge.katalog.lookup.MediaParsers;
 import io.fuzzyforge.katalog.lookup.MediaSearchQuery;
+import io.fuzzyforge.katalog.model.BarcodeCheckResult;
 import io.fuzzyforge.katalog.model.Book;
 import io.fuzzyforge.katalog.model.MediaType;
 import io.fuzzyforge.katalog.persistence.BookEntity;
 import io.fuzzyforge.katalog.repository.BookRepository;
+import io.fuzzyforge.katalog.repository.UserBookRepository;
+import io.fuzzyforge.katalog.repository.WishlistRepository;
 import io.fuzzyforge.katalog.security.OidcAuthService;
 import io.fuzzyforge.katalog.service.BookLookupService;
 import io.yupiik.fusion.framework.api.scope.ApplicationScoped;
@@ -37,20 +40,27 @@ public class BookEndpoint {
 
     private static final Logger log = Logger.getLogger(BookEndpoint.class.getName());
     private static final String LOOKUP_PREFIX = "/api/books/lookup/";
+    private static final String CHECK_PREFIX = "/api/books/check/";
     private static final String ADD_PREFIX = "/api/books/add/";
 
     private final JsonMapper jsonMapper;
     private final BookLookupService bookLookupService;
     private final BookRepository bookRepository;
+    private final UserBookRepository userBookRepository;
+    private final WishlistRepository wishlistRepository;
     private final OidcAuthService authService;
 
     public BookEndpoint(final JsonMapper jsonMapper,
                         final BookLookupService bookLookupService,
                         final BookRepository bookRepository,
+                        final UserBookRepository userBookRepository,
+                        final WishlistRepository wishlistRepository,
                         final OidcAuthService authService) {
         this.jsonMapper = jsonMapper;
         this.bookLookupService = bookLookupService;
         this.bookRepository = bookRepository;
+        this.userBookRepository = userBookRepository;
+        this.wishlistRepository = wishlistRepository;
         this.authService = authService;
     }
 
@@ -156,6 +166,58 @@ public class BookEndpoint {
                 .status(200)
                 .header("Content-Type", "application/json")
                 .body(jsonMapper.toString(results))
+                .build();
+    }
+
+    @HttpMatcher(methods = "GET", path = "/api/books/check/", pathMatching = HttpMatcher.PathMatching.STARTS_WITH)
+    public Response checkBarcode(final Request request) {
+        final var userIdOpt = authService.resolveUserId(request);
+        if (userIdOpt.isEmpty()) {
+            return unauthorized();
+        }
+        final var userId = userIdOpt.get();
+        final var barcode = MediaParsers.normalizeBarcode(request.path().substring(CHECK_PREFIX.length()));
+        final var requestedType = MediaType.fromStringOrNull(request.parameter("type"));
+        log.info("Check magasin code-barres=" + barcode + ", userId=" + userId);
+
+        final var existingBookOpt = bookRepository.findByIsbn(barcode);
+        if (existingBookOpt.isPresent()) {
+            final var book = existingBookOpt.get().toBook();
+            final var ownedByOthers = userBookRepository.countOtherOwners(book.id(), userId);
+            final var userBookOpt = userBookRepository.findByUserIdAndBookId(userId, book.id());
+            if (userBookOpt.isPresent()) {
+                return Response.of()
+                        .status(200)
+                        .header("Content-Type", "application/json")
+                        .body(jsonMapper.toString(new BarcodeCheckResult(
+                                barcode, "IN_LIBRARY", book, userBookOpt.get().toModel(), null, ownedByOthers)))
+                        .build();
+            }
+            final var wishlistOpt = wishlistRepository.findByUserIdAndBookId(userId, book.id());
+            if (wishlistOpt.isPresent()) {
+                return Response.of()
+                        .status(200)
+                        .header("Content-Type", "application/json")
+                        .body(jsonMapper.toString(new BarcodeCheckResult(
+                                barcode, "IN_WISHLIST", book, null, wishlistOpt.get().id(), ownedByOthers)))
+                        .build();
+            }
+            return Response.of()
+                    .status(200)
+                    .header("Content-Type", "application/json")
+                    .body(jsonMapper.toString(new BarcodeCheckResult(
+                            barcode, "AVAILABLE", book, null, null, ownedByOthers)))
+                    .build();
+        }
+
+        final var lookedUp = bookLookupService.lookupByBarcode(barcode, requestedType);
+        final var result = lookedUp
+                .map(book -> new BarcodeCheckResult(barcode, "AVAILABLE", book, null, null, 0))
+                .orElseGet(() -> new BarcodeCheckResult(barcode, "NOT_FOUND", null, null, null, 0));
+        return Response.of()
+                .status(200)
+                .header("Content-Type", "application/json")
+                .body(jsonMapper.toString(result))
                 .build();
     }
 

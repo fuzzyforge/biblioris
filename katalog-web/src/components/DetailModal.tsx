@@ -15,7 +15,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { Star, Trash2, X } from 'lucide-react';
+import { HandHeart, MapPin, RotateCcw, Star, Trash2, X } from 'lucide-react';
 import { api } from '../api';
 import {
   MEDIA_LABELS,
@@ -28,6 +28,7 @@ import { MediaCover } from './MediaCover';
 
 interface DetailModalProps {
   entry: LibraryEntry;
+  existingLocations?: string[];
   onClose: () => void;
   onUpdated: (message?: string) => void;
   onError: (msg: string) => void;
@@ -35,13 +36,29 @@ interface DetailModalProps {
 
 const STATUSES: ReadStatus[] = ['TO_READ', 'READING', 'READ'];
 
-export function DetailModal({ entry, onClose, onUpdated, onError }: DetailModalProps) {
+function daysSince(isoDate?: string | null): number | null {
+  if (!isoDate) return null;
+  const ms = Date.now() - new Date(isoDate).getTime();
+  if (Number.isNaN(ms)) return null;
+  return Math.max(0, Math.floor(ms / (1000 * 60 * 60 * 24)));
+}
+
+export function DetailModal({
+  entry,
+  existingLocations = [],
+  onClose,
+  onUpdated,
+  onError,
+}: DetailModalProps) {
   const { media, userMedia } = entry;
   const [status, setStatus] = useState<ReadStatus>(userMedia.status);
   const [rating, setRating] = useState<number>(userMedia.rating ?? 0);
   const [review, setReview] = useState<string>(userMedia.review ?? '');
+  const [location, setLocation] = useState<string>(userMedia.location ?? '');
+  const [loanedTo, setLoanedTo] = useState<string>(userMedia.loanedTo ?? '');
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const loanedDays = daysSince(userMedia.loanedAt);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -58,6 +75,12 @@ export function DetailModal({ entry, onClose, onUpdated, onError }: DetailModalP
         status,
         rating: rating > 0 ? rating : null,
         review: review.trim() || null,
+        location: location.trim() || null,
+        loanedTo: loanedTo.trim() || null,
+        loanedAt:
+          loanedTo.trim() && loanedTo.trim() === (userMedia.loanedTo ?? '')
+            ? userMedia.loanedAt ?? null
+            : null,
       });
       onUpdated('Fiche mise à jour');
       onClose();
@@ -182,6 +205,58 @@ export function DetailModal({ entry, onClose, onUpdated, onError }: DetailModalP
                   />
                 </button>
               ))}
+            </div>
+          </div>
+
+          <div className="form-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))' }}>
+            <div className="field">
+              <label>
+                <MapPin size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                Emplacement physique
+              </label>
+              <input
+                className="input"
+                list="katalog-locations"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="Ex. Salon · Étagère 2, Bac Vinyles…"
+              />
+              {existingLocations.length > 0 && (
+                <datalist id="katalog-locations">
+                  {existingLocations.map((loc) => (
+                    <option key={loc} value={loc} />
+                  ))}
+                </datalist>
+              )}
+            </div>
+
+            <div className="field">
+              <label>
+                <HandHeart size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                Prêté à
+                {userMedia.loanedTo && loanedDays !== null ? ` (depuis ${loanedDays} j)` : ''}
+              </label>
+              <div className="row" style={{ gap: 6 }}>
+                <input
+                  className="input"
+                  style={{ flex: 1, minWidth: 0 }}
+                  value={loanedTo}
+                  onChange={(e) => setLoanedTo(e.target.value)}
+                  placeholder="Nom de la personne…"
+                />
+                {loanedTo.trim() && (
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ padding: '8px 10px' }}
+                    onClick={() => setLoanedTo('')}
+                    title="Marquer comme rendu"
+                    aria-label="Marquer comme rendu"
+                  >
+                    <RotateCcw size={14} />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 

@@ -1025,3 +1025,109 @@ body {
   color: var(--text);
   white-space: pre-line;
 }
+
+/* Emplacement & Prêts */
+.badge-loan {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  background: rgba(245, 158, 11, 0.9);
+  color: #111;
+  backdrop-filter: blur(6px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.badge-loan.overdue {
+  background: rgba(244, 63, 94, 0.92);
+  color: #fff;
+}
+
+.card-location {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  color: var(--accent-sky);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Mode Magasin / Disquaire */
+.btn-shop-active {
+  background: rgba(167, 139, 250, 0.18);
+  border-color: var(--accent-violet);
+  color: #ddd6fe;
+}
+
+.shop-banner {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.shop-banner-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.shop-in_library {
+  border-color: rgba(34, 197, 94, 0.55);
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.12), var(--surface-2));
+}
+
+.shop-in_library .shop-banner-head {
+  color: #86efac;
+}
+
+.shop-in_wishlist {
+  border-color: rgba(167, 139, 250, 0.6);
+  background: linear-gradient(135deg, rgba(167, 139, 250, 0.14), var(--surface-2));
+}
+
+.shop-in_wishlist .shop-banner-head {
+  color: #ddd6fe;
+}
+
+.shop-available {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), var(--surface-2));
+}
+
+.shop-available .shop-banner-head {
+  color: var(--accent-sky);
+}
+
+.shop-not_found {
+  border-color: var(--border-strong);
+}
+
+.shop-others-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: var(--accent-sky);
+}

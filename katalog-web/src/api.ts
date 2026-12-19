@@ -15,7 +15,7 @@
  */
 
 import { clearSession, getAccessToken } from './auth';
-import type { MediaItem, MediaType, UserMedia, WishlistItem } from './types';
+import type { BarcodeCheckResult, MediaItem, MediaType, UserMedia, WishlistItem } from './types';
 
 const API_BASE = import.meta.env.VITE_API_URL ?? '';
 
@@ -81,6 +81,15 @@ export const api = {
     });
     if (res.status === 404) return null;
     return handleJson<MediaItem>(res);
+  },
+
+  checkBarcode: async (barcode: string, type?: MediaType): Promise<BarcodeCheckResult> => {
+    const clean = barcode.replace(/[\s-]+/g, '').trim();
+    const qs = type ? `?type=${encodeURIComponent(type)}` : '';
+    const res = await fetch(`${API_BASE}/api/books/check/${encodeURIComponent(clean)}${qs}`, {
+      headers: authHeaders(),
+    });
+    return handleJson<BarcodeCheckResult>(res);
   },
 
   addByBarcode: async (barcode: string, type?: MediaType): Promise<MediaItem> => {

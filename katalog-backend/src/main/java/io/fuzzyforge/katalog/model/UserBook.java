@@ -26,5 +26,8 @@ public record UserBook(
         String status,        // TO_READ, READING, READ
         Integer rating,       // 1-5
         String review,
+        String location,      // Emplacement physique (ex: Salon · Étagère 2)
+        String loanedTo,      // Prêté à (nom de la personne)
+        LocalDateTime loanedAt,
         LocalDateTime addedAt
 ) {}
