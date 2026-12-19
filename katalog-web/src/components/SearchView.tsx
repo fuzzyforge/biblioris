@@ -142,6 +142,13 @@ export function SearchView({
     runSearch({ genre: tag, type: nextType });
   };
 
+  const handleTypeChange = (nextType: MediaType | '') => {
+    setMediaType(nextType);
+    if (query.trim() || author.trim() || genre.trim() || year.trim()) {
+      runSearch({ type: nextType });
+    }
+  };
+
   const resetFilters = () => {
     setQuery('');
     setAuthor('');
@@ -232,7 +239,7 @@ export function SearchView({
           <button
             type="button"
             className={`chip ${mediaType === '' ? 'active' : ''}`}
-            onClick={() => setMediaType('')}
+            onClick={() => handleTypeChange('')}
           >
             Tous
           </button>
@@ -241,7 +248,7 @@ export function SearchView({
               key={t}
               type="button"
               className={`chip ${mediaType === t ? 'active' : ''}`}
-              onClick={() => setMediaType(t)}
+              onClick={() => handleTypeChange(t)}
             >
               {MEDIA_LABELS[t]}
             </button>

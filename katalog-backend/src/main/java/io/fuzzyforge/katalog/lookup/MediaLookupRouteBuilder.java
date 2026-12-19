@@ -294,6 +294,10 @@ public class MediaLookupRouteBuilder extends RouteBuilder {
                     }
                     if (q.genre() != null && !q.genre().isBlank()) {
                         parts.add("subject:" + q.genre().trim());
+                    } else if (q.type() == MediaType.COMICS) {
+                        parts.add("subject:comics");
+                    } else if (q.type() == MediaType.BD) {
+                        parts.add("subject:\"bande dessinee\"");
                     }
                     if (parts.isEmpty() && q.year() != null) {
                         parts.add(String.valueOf(q.year()));
@@ -333,6 +337,10 @@ public class MediaLookupRouteBuilder extends RouteBuilder {
                     }
                     if (q.genre() != null && !q.genre().isBlank()) {
                         params.add("subject=" + URLEncoder.encode(q.genre().trim(), StandardCharsets.UTF_8));
+                    } else if (q.type() == MediaType.COMICS) {
+                        params.add("subject=comics");
+                    } else if (q.type() == MediaType.BD) {
+                        params.add("subject=" + URLEncoder.encode("bande dessinée", StandardCharsets.UTF_8));
                     }
                     if (q.year() != null) {
                         params.add("first_publish_year=" + q.year());
