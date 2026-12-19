@@ -6,7 +6,7 @@ Biblioris runs directly in your browser and can be installed as a standalone app
 
 === On Android (Chrome / Edge / Brave)
 
-1. Open your Biblioris URL (e.g. `https://biblioris.duckdns.org`).
+1. Open your Biblioris URL (the official FuzzyForge invite-only instance at `https://biblioris.duckdns.org`, or your own self-hosted instance).
 2. Tap the **`⋮`** menu in the top-right corner → **Install app** (or **Add to Home screen**).
 3. The **Biblioris** icon appears alongside your apps and launches full-screen.
 

@@ -21,7 +21,7 @@
   - **EAN / UPC (CD, vinyles)** : [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) (throttling 1 req/s + [Cover Art Archive](https://coverartarchive.org/)) → [Discogs](https://www.discogs.com/developers)
 - **PWA installable** : une seule interface responsive (mobile & desktop) sans store, installable sur l'écran d'accueil.
 - **SSO [OIDC](https://openid.net/developers/how-connect-works/) & Biométrie ([Passkeys](https://webauthn.io/))** : authentification standard OpenID Connect (PKCE `S256` + validation JWT `RS256`/JWKS), compatible avec **[Pocket ID v3](https://pocket-id.org/)** (léger, natif Passkeys) ou **[Keycloak 26.1](https://www.keycloak.org/)**.
-- **Ultra-léger** : tourne confortablement sur un **Raspberry Pi 3 B+ (1 Go RAM)** en ARM64 (~488 Mo RAM pour toute la stack).
+- **Rapide & ultra-léger** (grâce à **[Yupiik Fusion](https://www.yupiik.io/fusion/)**) : injection de dépendances à la compilation, démarrage quasi instantané (~2 s) et très faible empreinte mémoire — toute la stack de 5 conteneurs tourne confortablement sur un **Raspberry Pi 3 B+ (1 Go RAM)** en ARM64 (~488 Mo RAM au total).
 
 ---
 

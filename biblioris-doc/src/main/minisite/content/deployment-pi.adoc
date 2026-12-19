@@ -22,22 +22,14 @@ curl -fsSL https://get.docker.com | sh
 sudo usermod -aG docker "$USER"
 ----
 
-== 2. DNS & Networking
+== 2. HTTPS & Reverse Proxy
 
-The PWA, camera scanner (`getUserMedia`), and WebAuthn Passkeys require **HTTPS** with two distinct subdomains (Pocket ID must run on its own subdomain):
+The PWA, camera scanner (`getUserMedia`), and WebAuthn Passkeys require **HTTPS** on two distinct hostnames (https://pocket-id.org/[Pocket ID] must run on its own subdomain): `BIBLIORIS_DOMAIN` and `POCKET_ID_DOMAIN`.
 
-* **Option A — Free with https://www.duckdns.org/[DuckDNS] + https://caddyserver.com/[Caddy]**:
-  1. Create two subdomains on https://www.duckdns.org/[DuckDNS] (e.g. `biblioris.duckdns.org` and `fuzzyforge-sso.duckdns.org`).
-  2. Assign a static DHCP lease to your Pi on your router and forward **TCP ports 80 and 443** to the Pi.
-  3. Disable your router's remote admin UI if it occupies port 443.
-  4. Add a DuckDNS cron job on the Pi to keep your public IP up to date:
-+
-[source,bash]
-----
-(crontab -l 2>/dev/null; echo "*/5 * * * * curl -fsS 'https://www.duckdns.org/update?domains=biblioris,fuzzyforge-sso&token=YOUR_TOKEN&ip=' >/dev/null") | crontab -
-----
+`deploy/pi/docker-compose.yml` provides two ready-to-use profiles depending on your hosting setup:
 
-* **Option B — https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/[Cloudflare Tunnel] (`--profile cloudflare`)**: zero ports to open on your router (requires a domain managed on Cloudflare).
+* **`--profile caddy`**: https://caddyserver.com/[Caddy] reverse proxy with automatic https://letsencrypt.org/[Let's Encrypt] TLS certificates (requires ports `80` and `443` reachable on your host).
+* **`--profile cloudflare`**: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/[Cloudflare Tunnel] (`cloudflared`), requiring no inbound ports on your network.
 
 == 3. Start the stack
 

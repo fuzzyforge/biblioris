@@ -45,6 +45,12 @@
                     <generateIndex>true</generateIndex>
                     <generateSiteMap>true</generateSiteMap>
                     <templateAddLeftMenu>true</templateAddLeftMenu>
+                    <customScripts><![CDATA[<script src="${minisite.base}/js/lang-switch.js"></script>]]></customScripts>
+                    <templateExtensionPoints>
+                        <socialLinks><![CDATA[<li class="list-inline-item"><a title="GitHub — FuzzyForge" href="https://github.com/fuzzyforge/biblioris"><i class="fab fa-github fa-fw"></i></a></li><li class="list-inline-item"><a title="LinkedIn" href="https://www.linkedin.com/in/loris-boiteux-05bb9b36/"><i class="fab fa-linkedin fa-fw"></i></a></li>]]></socialLinks>
+                        <socialLinksFooter><![CDATA[<li class="list-inline-item"><a title="GitHub — FuzzyForge" href="https://github.com/fuzzyforge/biblioris"><i class="fab fa-github fa-fw"></i></a></li><li class="list-inline-item"><a title="LinkedIn" href="https://www.linkedin.com/in/loris-boiteux-05bb9b36/"><i class="fab fa-linkedin fa-fw"></i></a></li>]]></socialLinksFooter>
+                        <copyrightLine><![CDATA[<nav class="footer-bar"><small class="copyright">FuzzyForge</small><a class="legal-link" href="https://github.com/fuzzyforge/biblioris/blob/master/LICENSE">Apache License 2.0</a></nav>]]></copyrightLine>
+                    </templateExtensionPoints>
                     <attributes>
                         <minisiteBase>${minisite.base}</minisiteBase>
                         <minisite-menu-1>/user-guide.html</minisite-menu-1>
@@ -78,10 +84,6 @@
                         <minisite-menu-2-6>/cicd.html</minisite-menu-2-6>
                         <minisite-menu-2-6-title>CI/CD &amp; Docs</minisite-menu-2-6-title>
                         <minisite-menu-2-6-icon>fas fa-cogs</minisite-menu-2-6-icon>
-
-                        <minisite-menu-3>/fr/index.html</minisite-menu-3>
-                        <minisite-menu-3-title>Version française (FR)</minisite-menu-3-title>
-                        <minisite-menu-3-icon>fas fa-globe</minisite-menu-3-icon>
                     </attributes>
                 </configuration>
                 <executions>
@@ -138,10 +140,6 @@
                                 <minisite-menu-2-6>/cicd.html</minisite-menu-2-6>
                                 <minisite-menu-2-6-title>CI/CD &amp; Docs</minisite-menu-2-6-title>
                                 <minisite-menu-2-6-icon>fas fa-cogs</minisite-menu-2-6-icon>
-
-                                <minisite-menu-3>/../index.html</minisite-menu-3>
-                                <minisite-menu-3-title>English Version (EN)</minisite-menu-3-title>
-                                <minisite-menu-3-icon>fas fa-globe</minisite-menu-3-icon>
                             </attributes>
                         </configuration>
                     </execution>

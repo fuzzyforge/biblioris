@@ -28,11 +28,11 @@ All `/api/*` endpoints (except `/api/auth/config`) require an `Authorization: Be
 ----
 # Graphic novel (Blacksad — ISBN-13)
 curl -H "Authorization: Bearer $TOKEN" \
-  "https://biblioris.duckdns.org/api/books/lookup/9782205049657?type=BD"
+  "https://biblioris.example.com/api/books/lookup/9782205049657?type=BD"
 
 # Vinyl (Random Access Memories — EAN-13 / UPC-12)
 curl -H "Authorization: Bearer $TOKEN" \
-  "https://biblioris.duckdns.org/api/books/lookup/0888837168618?type=VINYL"
+  "https://biblioris.example.com/api/books/lookup/0888837168618?type=VINYL"
 ----
 
 == Personal Library (`user-books`)

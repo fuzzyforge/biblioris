@@ -6,7 +6,7 @@ Biblioris fonctionne directement dans votre navigateur et peut s'installer comme
 
 === Sur Android (Chrome / Edge / Brave)
 
-1. Ouvrez l'adresse de votre instance Biblioris (ex. `https://biblioris.duckdns.org`).
+1. Ouvrez l'adresse de Biblioris (l'instance officielle FuzzyForge sur invitation `https://biblioris.duckdns.org`, ou votre propre instance auto-hébergée).
 2. Touchez le menu **`⋮`** en haut à droite → **Installer l'application** (ou **Ajouter à l'écran d'accueil**).
 3. L'icône **Biblioris** apparaît parmi vos applications et s'ouvre en plein écran.
 
