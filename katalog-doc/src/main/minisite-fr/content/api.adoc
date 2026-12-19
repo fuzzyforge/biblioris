@@ -22,6 +22,7 @@ Toutes les routes `/api/*` (hormis `/api/auth/config`) exigent un en-tête `Auth
 | `GET` | `/api/books/lookup/{code}?type=BOOK\|BD\|COMICS\|CD\|VINYL` | Interroge les routes Apache Camel (BnF / Open Library / Google Books / MusicBrainz / Discogs) sans persister.
 | `POST` | `/api/books/isbn/{code}?type=...` | Recherche via Camel puis enregistre la fiche dans le catalogue (idempotent si déjà présente).
 | `POST` | `/api/books` | Enregistre une fiche média (corps JSON `Book`, incluant `summary`, `tags` et `source` optionnels).
+| `PUT` | `/api/books/{id}` | Met à jour les métadonnées catalogue (`series`, `volume`, `summary`, `tags`…) d'une fiche existante.
 |===
 
 === Exemple : recherche d'un vinyle ou d'une BD

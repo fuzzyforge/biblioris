@@ -1131,3 +1131,128 @@ body {
   border: 1px solid rgba(56, 189, 248, 0.35);
   color: var(--accent-sky);
 }
+
+/* Series & missing volumes */
+.series-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.series-card-head {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+
+.series-thumb {
+  flex: 0 0 64px;
+  width: 64px;
+  aspect-ratio: 3 / 4;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.series-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.series-head-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.series-progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.series-progress-bar {
+  flex: 1;
+  min-width: 140px;
+  max-width: 280px;
+  height: 7px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.series-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-sky), var(--accent-violet));
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.series-progress-fill.complete {
+  background: linear-gradient(90deg, #22c55e, #4ade80);
+}
+
+.series-progress-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.volume-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vol-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.vol-pill.owned {
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: var(--accent-sky);
+}
+
+.vol-pill.owned:hover {
+  background: rgba(56, 189, 248, 0.24);
+}
+
+.vol-pill.missing {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px dashed var(--accent);
+  color: var(--accent-hover);
+}
+
+.vol-pill.missing:hover {
+  background: rgba(245, 158, 11, 0.24);
+  transform: translateY(-1px);
+}
+
+.vol-pill.next {
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+  color: var(--muted);
+}
+
+.vol-pill.next:hover {
+  border-color: var(--accent-violet);
+  color: #ddd6fe;
+}
+
+.surprise-stage {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}

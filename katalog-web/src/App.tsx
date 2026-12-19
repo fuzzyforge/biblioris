@@ -16,8 +16,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Dices,
   HandHeart,
   Heart,
+  Layers,
+  LayoutGrid,
   Library,
   LogIn,
   MapPin,
@@ -45,6 +48,8 @@ import { MediaCover } from './components/MediaCover';
 import { loadPreferences, ProfileModal, savePreferences, type UserPreferences } from './components/ProfileModal';
 import { ScannerView } from './components/ScannerView';
 import { SearchView } from './components/SearchView';
+import { SeriesView } from './components/SeriesView';
+import { SurpriseModal } from './components/SurpriseModal';
 import {
   MEDIA_LABELS,
   SOURCE_LABELS,
@@ -63,7 +68,10 @@ const MEDIA_TYPES: MediaType[] = ['BOOK', 'BD', 'COMICS', 'CD', 'VINYL'];
 
 export function App() {
   const [tab, setTab] = useState<Tab>('library');
+  const [libraryView, setLibraryView] = useState<'grid' | 'series'>('grid');
   const [addMode, setAddMode] = useState<AddMode>('search');
+  const [pendingSearch, setPendingSearch] = useState<{ q: string; type?: MediaType | '' } | null>(null);
+  const [surpriseOpen, setSurpriseOpen] = useState(false);
   const [catalog, setCatalog] = useState<MediaItem[]>([]);
   const [library, setLibrary] = useState<LibraryEntry[]>([]);
   const [wishlist, setWishlist] = useState<WishlistEntry[]>([]);
@@ -164,6 +172,17 @@ export function App() {
       }
     }
     return [...locs].sort((a, b) => a.localeCompare(b, 'fr'));
+  }, [library]);
+
+  const existingSeries = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const entry of library) {
+      const s = entry.media.series?.trim();
+      if (s && !map.has(s.toLowerCase())) {
+        map.set(s.toLowerCase(), s);
+      }
+    }
+    return [...map.values()].sort((a, b) => a.localeCompare(b, 'fr'));
   }, [library]);
 
   const filteredLibrary = useMemo(() => {
@@ -389,8 +408,36 @@ export function App() {
                 <option value="author">Auteur A→Z</option>
                 <option value="rating">Mieux notés</option>
               </select>
+              {library.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-sky"
+                  onClick={() => setSurpriseOpen(true)}
+                  title="Tirer au sort un titre à lire ou écouter ce soir"
+                >
+                  <Dices size={16} />
+                  Surprends-moi
+                </button>
+              )}
             </div>
             <div className="chips">
+              <button
+                type="button"
+                className={`chip ${libraryView === 'grid' ? 'active' : ''}`}
+                onClick={() => setLibraryView('grid')}
+              >
+                <LayoutGrid size={12} style={{ marginRight: 5, verticalAlign: '-1px' }} />
+                Grille
+              </button>
+              <button
+                type="button"
+                className={`chip ${libraryView === 'series' ? 'active' : ''}`}
+                onClick={() => setLibraryView('series')}
+              >
+                <Layers size={12} style={{ marginRight: 5, verticalAlign: '-1px' }} />
+                Séries{existingSeries.length > 0 ? ` (${existingSeries.length})` : ''}
+              </button>
+              <span className="chip-divider" />
               <button
                 className={`chip ${typeFilter === 'ALL' ? 'active' : ''}`}
                 onClick={() => setTypeFilter('ALL')}
@@ -433,6 +480,16 @@ export function App() {
 
           {loading ? (
             <div className="empty">Chargement…</div>
+          ) : libraryView === 'series' ? (
+            <SeriesView
+              library={library}
+              onSelectEntry={(entry) => setSelected(entry)}
+              onSearchMissing={(seriesName, volNum, type) => {
+                setPendingSearch({ q: `${seriesName} ${volNum}`, type });
+                setAddMode('search');
+                setTab('scanner');
+              }}
+            />
           ) : filteredLibrary.length === 0 ? (
             <div className="empty">
               <p>Aucun élément dans ta bibliothèque pour ce filtre.</p>
@@ -531,6 +588,8 @@ export function App() {
             <SearchView
               libraryIsbns={libraryIsbns}
               wishlistIsbns={wishlistIsbns}
+              initialQuery={pendingSearch}
+              onInitialQueryConsumed={() => setPendingSearch(null)}
               onAdded={async (msg) => {
                 notify(msg);
                 await refresh();
@@ -617,10 +676,24 @@ export function App() {
         <DetailModal
           entry={selected}
           existingLocations={existingLocations}
+          existingSeries={existingSeries}
           onClose={() => setSelected(null)}
           onUpdated={(msg) => {
             notify(msg ?? 'Fiche mise à jour');
             refresh();
+          }}
+          onError={(msg) => notify(msg, true)}
+        />
+      )}
+
+      {surpriseOpen && (
+        <SurpriseModal
+          library={library}
+          onClose={() => setSurpriseOpen(false)}
+          onOpenDetail={(entry) => setSelected(entry)}
+          onStarted={async (msg) => {
+            notify(msg);
+            await refresh();
           }}
           onError={(msg) => notify(msg, true)}
         />

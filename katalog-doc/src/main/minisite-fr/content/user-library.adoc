@@ -50,6 +50,8 @@ Dans l'onglet **Bibliothèque** :
 * **Barre de recherche** : filtre en temps réel par titre, auteur/artiste, éditeur, emplacement physique, emprunteur ou code-barres.
 * **Filtres par type** : `Tous`, `Livre`, `BD`, `Comics`, `CD`, `Vinyle`.
 * **Filtres par statut & prêt** : `Tous statuts`, `À découvrir`, `En cours`, `Terminé`, plus un filtre `Prêtés (N)` et un sélecteur **Emplacement**.
+* **Vue Séries & tomes manquants** : basculez de `Grille` à `Séries` pour regrouper vos livres, BD et comics par série, suivre la complétion et cliquer sur un tome manquant (`#3 manquant`) ou `Suite #N ?` pour le rechercher en 1 clic.
+* **Tirage « Surprends-moi »** : cliquez sur **Surprends-moi** pour piocher un titre au hasard dans votre pile `À découvrir` ou vos `Favoris 4–5★` (filtrable par format) et le passer `En cours` en 1 clic.
 
 == Noter, commenter et mettre à jour une fiche
 

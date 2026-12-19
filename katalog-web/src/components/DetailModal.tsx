@@ -29,6 +29,7 @@ import { MediaCover } from './MediaCover';
 interface DetailModalProps {
   entry: LibraryEntry;
   existingLocations?: string[];
+  existingSeries?: string[];
   onClose: () => void;
   onUpdated: (message?: string) => void;
   onError: (msg: string) => void;
@@ -46,6 +47,7 @@ function daysSince(isoDate?: string | null): number | null {
 export function DetailModal({
   entry,
   existingLocations = [],
+  existingSeries = [],
   onClose,
   onUpdated,
   onError,
@@ -56,6 +58,8 @@ export function DetailModal({
   const [review, setReview] = useState<string>(userMedia.review ?? '');
   const [location, setLocation] = useState<string>(userMedia.location ?? '');
   const [loanedTo, setLoanedTo] = useState<string>(userMedia.loanedTo ?? '');
+  const [series, setSeries] = useState<string>(media.series ?? '');
+  const [volume, setVolume] = useState<string>(media.volume ?? '');
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const loanedDays = daysSince(userMedia.loanedAt);
@@ -82,6 +86,12 @@ export function DetailModal({
             ? userMedia.loanedAt ?? null
             : null,
       });
+      if (series.trim() !== (media.series ?? '') || volume.trim() !== (media.volume ?? '')) {
+        await api.updateBookMetadata(media.id, {
+          series: series.trim(),
+          volume: volume.trim(),
+        });
+      }
       onUpdated('Fiche mise à jour');
       onClose();
     } catch (err) {
@@ -257,6 +267,35 @@ export function DetailModal({
                   </button>
                 )}
               </div>
+            </div>
+          </div>
+
+          <div className="form-grid" style={{ gridTemplateColumns: '2fr 1fr' }}>
+            <div className="field">
+              <label>Série / Collection</label>
+              <input
+                className="input"
+                list="katalog-series"
+                value={series}
+                onChange={(e) => setSeries(e.target.value)}
+                placeholder="Ex. Blacksad, Dune, Akira…"
+              />
+              {existingSeries.length > 0 && (
+                <datalist id="katalog-series">
+                  {existingSeries.map((s) => (
+                    <option key={s} value={s} />
+                  ))}
+                </datalist>
+              )}
+            </div>
+            <div className="field">
+              <label>Tome / Vol.</label>
+              <input
+                className="input"
+                value={volume}
+                onChange={(e) => setVolume(e.target.value)}
+                placeholder="Ex. 1, 2, 3…"
+              />
             </div>
           </div>
 

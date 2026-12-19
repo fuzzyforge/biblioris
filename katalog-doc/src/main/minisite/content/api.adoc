@@ -22,6 +22,7 @@ All `/api/*` endpoints (except `/api/auth/config`) require an `Authorization: Be
 | `GET` | `/api/books/lookup/{code}?type=BOOK\|BD\|COMICS\|CD\|VINYL` | Queries Apache Camel routes (BnF / Open Library / Google Books / MusicBrainz / Discogs) without persisting.
 | `POST` | `/api/books/isbn/{code}?type=...` | Runs Camel lookup and persists the entry in the catalog (idempotent if already present).
 | `POST` | `/api/books` | Persists a media entry (`Book` JSON payload, including optional `summary`, `tags`, and `source`).
+| `PUT` | `/api/books/{id}` | Updates catalog metadata (e.g. `series`, `volume`, `summary`, `tags`) for an existing media entry.
 |===
 
 === Example: looking up a graphic novel or vinyl record

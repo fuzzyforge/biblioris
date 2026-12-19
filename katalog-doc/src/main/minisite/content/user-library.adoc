@@ -50,6 +50,8 @@ In the **Library** tab:
 * **Search bar**: filters in real time by title, author/artist, publisher, shelf location, borrower name, or barcode.
 * **Type filters**: `All`, `Book`, `BD`, `Comics`, `CD`, `Vinyl`.
 * **Status & loan filters**: `All statuses`, `To discover`, `In progress`, `Finished`, plus a dedicated `Loaned (N)` filter and a **Location** selector.
+* **Series view & missing volumes**: switch from `Grid` to `Series` to group books, BD, and comics by series, track completion, and click any highlighted missing volume (`#3 missing`) or `Next #N?` pill to search and add it in one click.
+* **Surprise Me picker**: click **Surprise Me** to randomly draw an item from your `To discover` backlog or `4–5★ favorites` (filterable by media type) and mark it `In progress` in one click.
 
 == Rate, review, and update an item
 

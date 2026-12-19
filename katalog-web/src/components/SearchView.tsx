@@ -33,6 +33,8 @@ import { MediaCover } from './MediaCover';
 interface SearchViewProps {
   libraryIsbns: Set<string>;
   wishlistIsbns: Set<string>;
+  initialQuery?: { q: string; type?: MediaType | '' } | null;
+  onInitialQueryConsumed?: () => void;
   onAdded: (message: string) => void;
   onError: (message: string) => void;
 }
@@ -50,7 +52,14 @@ const QUICK_GENRES: { label: string; genre: string; type?: MediaType }[] = [
   { label: 'Jazz', genre: 'jazz', type: 'VINYL' },
 ];
 
-export function SearchView({ libraryIsbns, wishlistIsbns, onAdded, onError }: SearchViewProps) {
+export function SearchView({
+  libraryIsbns,
+  wishlistIsbns,
+  initialQuery,
+  onInitialQueryConsumed,
+  onAdded,
+  onError,
+}: SearchViewProps) {
   const [query, setQuery] = useState('');
   const [author, setAuthor] = useState('');
   const [year, setYear] = useState('');
@@ -72,6 +81,19 @@ export function SearchView({ libraryIsbns, wishlistIsbns, onAdded, onError }: Se
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [preview]);
+
+  useEffect(() => {
+    if (!initialQuery?.q) return;
+    setQuery(initialQuery.q);
+    const t = initialQuery.type ?? '';
+    setMediaType(t);
+    setAuthor('');
+    setYear('');
+    setGenre('');
+    onInitialQueryConsumed?.();
+    runSearch({ q: initialQuery.q, author: '', year: '', genre: '', type: t });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQuery]);
 
   const activeFiltersCount = [author.trim(), year.trim(), genre.trim()].filter(Boolean).length;
 

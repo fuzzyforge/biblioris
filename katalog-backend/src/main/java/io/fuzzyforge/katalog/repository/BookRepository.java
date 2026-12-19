@@ -81,4 +81,9 @@ public class BookRepository {
         return txMgr.write(connection ->
                 database.insert(connection, book));
     }
+
+    public BookEntity update(final BookEntity book) {
+        return txMgr.write(connection ->
+                database.update(connection, book));
+    }
 }

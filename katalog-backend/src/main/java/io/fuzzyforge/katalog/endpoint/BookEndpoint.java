@@ -39,6 +39,7 @@ import java.util.logging.Logger;
 public class BookEndpoint {
 
     private static final Logger log = Logger.getLogger(BookEndpoint.class.getName());
+    private static final String BASE = "/api/books/";
     private static final String LOOKUP_PREFIX = "/api/books/lookup/";
     private static final String CHECK_PREFIX = "/api/books/check/";
     private static final String ADD_PREFIX = "/api/books/add/";
@@ -119,6 +120,43 @@ public class BookEndpoint {
         final var saved = bookRepository.save(BookEntity.from(normalized));
         return Response.of()
                 .status(201)
+                .header("Content-Type", "application/json")
+                .body(jsonMapper.toString(saved.toBook()))
+                .build();
+    }
+
+    @HttpMatcher(methods = "PUT", path = "/api/books/", pathMatching = HttpMatcher.PathMatching.STARTS_WITH)
+    public Response updateMetadata(final Request request, final Book input) {
+        if (authService.resolveUserId(request).isEmpty()) {
+            return unauthorized();
+        }
+        final var id = request.path().substring(BASE.length());
+        final var existingOpt = bookRepository.findById(id);
+        if (existingOpt.isEmpty()) {
+            return Response.of()
+                    .status(404)
+                    .header("Content-Type", "application/json")
+                    .body("{\"error\":\"Fiche média introuvable\"}")
+                    .build();
+        }
+        final var cur = existingOpt.get();
+        final var updatedEntity = new BookEntity(
+                cur.id(),
+                cur.isbn(),
+                input.title() != null && !input.title().isBlank() ? input.title().trim() : cur.title(),
+                input.author() != null && !input.author().isBlank() ? input.author().trim() : cur.author(),
+                input.publisher() != null ? (input.publisher().isBlank() ? null : input.publisher().trim()) : cur.publisher(),
+                input.coverUrl() != null ? (input.coverUrl().isBlank() ? null : input.coverUrl().trim()) : cur.coverUrl(),
+                input.type() != null && !input.type().isBlank() ? input.type().trim() : cur.type(),
+                input.publicationYear() > 0 ? input.publicationYear() : cur.publicationYear(),
+                input.series() != null ? (input.series().isBlank() ? null : input.series().trim()) : cur.series(),
+                input.volume() != null ? (input.volume().isBlank() ? null : input.volume().trim()) : cur.volume(),
+                cur.source(),
+                input.summary() != null ? (input.summary().isBlank() ? null : input.summary().trim()) : cur.summary(),
+                input.tags() != null ? (input.tags().isBlank() ? null : input.tags().trim()) : cur.tags());
+        final var saved = bookRepository.update(updatedEntity);
+        return Response.of()
+                .status(200)
                 .header("Content-Type", "application/json")
                 .body(jsonMapper.toString(saved.toBook()))
                 .build();

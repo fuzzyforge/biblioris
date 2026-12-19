@@ -120,6 +120,15 @@ export const api = {
     return handleJson<MediaItem>(res);
   },
 
+  updateBookMetadata: async (id: string, payload: Partial<MediaItem>): Promise<MediaItem> => {
+    const res = await fetch(`${API_BASE}/api/books/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    return handleJson<MediaItem>(res);
+  },
+
   getUserLibrary: async (): Promise<UserMedia[]> => {
     const res = await fetch(`${API_BASE}/api/user-books`, { headers: authHeaders() });
     return handleJson<UserMedia[]>(res);

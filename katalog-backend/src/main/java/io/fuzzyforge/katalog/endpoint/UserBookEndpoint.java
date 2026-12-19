@@ -125,12 +125,15 @@ public class UserBookEndpoint {
         } else {
             normalizedLoanedAt = LocalDateTime.now();
         }
+        final var normalizedRating = userBook.rating() != null && userBook.rating() >= 1 && userBook.rating() <= 5
+                ? userBook.rating()
+                : null;
         final var entity = new UserBookEntity(
                 id,
                 userId,
                 current.bookId(),
                 userBook.status() != null ? userBook.status() : current.status(),
-                userBook.rating(),
+                normalizedRating,
                 userBook.review(),
                 normalizedLocation,
                 normalizedLoanedTo,
