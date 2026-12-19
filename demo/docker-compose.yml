@@ -7,30 +7,62 @@ services:
       POSTGRES_USER: biblioris
       POSTGRES_PASSWORD: biblioris
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./biblioris-backend/src/main/resources/db:/docker-entrypoint-initdb.d
+      - biblioris_postgres_data:/var/lib/postgresql/data
+      - ../biblioris-backend/src/main/resources/db:/docker-entrypoint-initdb.d
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U biblioris"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.1
+    container_name: biblioris-keycloak
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://localhost:8185
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+    ports:
+      - "8185:8080"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+      - ./keycloak/themes/fuzzyforge:/opt/keycloak/themes/fuzzyforge:ro
 
   backend:
     image: fuzzyforge/biblioris-backend:0.1.0-SNAPSHOT
     container_name: biblioris-backend
     ports:
-      - "8080:8080"
+      - "8088:8080"
     environment:
       fusion.persistence.datasource.url: jdbc:postgresql://postgres:5432/biblioris
       fusion.persistence.datasource.username: biblioris
       fusion.persistence.datasource.password: biblioris
       fusion.persistence.datasource.driver: org.postgresql.Driver
       fusion.persistence.contextLess: "true"
+      biblioris.googleBooksApiKey: "${GOOGLE_BOOKS_API_KEY:-}"
+      biblioris.discogsToken: "${DISCOGS_TOKEN:-}"
+      biblioris.oidcEnabled: "${OIDC_ENABLED:-true}"
+      biblioris.oidcIssuer: "${OIDC_ISSUER:-http://localhost:8185/realms/biblioris}"
+      biblioris.oidcJwksUri: "${OIDC_JWKS_URI:-http://keycloak:8080/realms/biblioris/protocol/openid-connect/certs}"
+      biblioris.oidcClientId: "${OIDC_CLIENT_ID:-biblioris-web}"
     depends_on:
       postgres:
         condition: service_healthy
+      keycloak:
+        condition: service_started
+
+  web:
+    build: ../biblioris-web
+    container_name: biblioris-web
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
 
 volumes:
-  postgres_data:
+  biblioris_postgres_data:
