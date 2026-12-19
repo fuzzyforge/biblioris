@@ -15,9 +15,10 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { ExternalLink, Fingerprint, LogIn, LogOut, Plus, ShieldCheck, Trash2, User, X } from 'lucide-react';
+import { Database, ExternalLink, Fingerprint, LogIn, LogOut, Plus, ShieldCheck, Trash2, User, X } from 'lucide-react';
+import { api } from '../api';
 import { deletePasskey, listPasskeys, type AuthConfig, type PasskeyCredential } from '../auth';
-import { MEDIA_LABELS, type MediaType } from '../types';
+import { MEDIA_LABELS, type MediaType, type SourceInfo } from '../types';
 
 export interface UserPreferences {
   defaultScannerType: MediaType | '';
@@ -76,6 +77,7 @@ export function ProfileModal({
 }: ProfileModalProps) {
   const [passkeyStatus, setPasskeyStatus] = useState<'loading' | 'loaded' | 'unavailable'>('loading');
   const [passkeys, setPasskeys] = useState<PasskeyCredential[]>([]);
+  const [sources, setSources] = useState<SourceInfo[]>([]);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -99,6 +101,10 @@ export function ProfileModal({
   useEffect(() => {
     loadPasskeys();
   }, [loadPasskeys]);
+
+  useEffect(() => {
+    api.getSources().then(setSources).catch(() => {});
+  }, []);
 
   const handleDeletePasskey = async (cred: PasskeyCredential) => {
     if (!authConfig) return;
@@ -158,6 +164,28 @@ export function ProfileModal({
               </div>
             </div>
           </div>
+
+          {sources.length > 0 && (
+            <div className="panel" style={{ marginBottom: 0, padding: 14 }}>
+              <h2 style={{ fontSize: '0.95rem', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Database size={15} color="var(--accent-sky)" />
+                Sources de données actives ({sources.length})
+              </h2>
+              <div className="chips">
+                {sources.map((src) => (
+                  <span
+                    key={src.id}
+                    className={`chip ${src.custom ? 'active' : ''}`}
+                    style={{ cursor: 'default', fontSize: '0.76rem', padding: '4px 10px' }}
+                    title={`${src.kind} · ${src.supportsLookup ? 'Scan' : ''}${src.supportsLookup && src.supportsSearch ? ' + ' : ''}${src.supportsSearch ? 'Recherche' : ''}`}
+                  >
+                    {src.name}
+                    {src.custom ? ' ★' : ''}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
           <button className="btn" onClick={onClose} aria-label="Fermer">
             <X size={16} />
           </button>
@@ -211,6 +239,28 @@ export function ProfileModal({
               </label>
             </div>
           </div>
+
+          {sources.length > 0 && (
+            <div className="panel" style={{ marginBottom: 0, padding: 14 }}>
+              <h2 style={{ fontSize: '0.95rem', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Database size={15} color="var(--accent-sky)" />
+                Sources de données actives ({sources.length})
+              </h2>
+              <div className="chips">
+                {sources.map((src) => (
+                  <span
+                    key={src.id}
+                    className={`chip ${src.custom ? 'active' : ''}`}
+                    style={{ cursor: 'default', fontSize: '0.76rem', padding: '4px 10px' }}
+                    title={`${src.kind} · ${src.supportsLookup ? 'Scan' : ''}${src.supportsLookup && src.supportsSearch ? ' + ' : ''}${src.supportsSearch ? 'Recherche' : ''}`}
+                  >
+                    {src.name}
+                    {src.custom ? ' ★' : ''}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
 
           {authConfig?.enabled && isAuthenticated && isKeycloak && (
             <div className="panel" style={{ marginBottom: 0, padding: 14 }}>

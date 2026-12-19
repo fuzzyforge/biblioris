@@ -50,6 +50,14 @@ Barcode lookup orchestration is handled by https://camel.apache.org/[**Apache Ca
 
 In addition to barcode lookup, `GET /api/books/search` fans out across **Google Books**, **Open Library**, and **MusicBrainz** (for music or unfiltered queries), deduplicates results by ISBN or normalized `(title, author)` pair, enriches missing covers/summaries/tags across sources, and applies optional year filtering.
 
+=== Pluggable custom data sources (`KATALOG_CUSTOM_SOURCES_FILE`)
+
+Any additional JSON API can be plugged in without recompiling Java by mounting a `sources.json` file (template in `deploy/pi/sources.example.json`) and setting `KATALOG_CUSTOM_SOURCES_FILE=/path/to/sources.json`:
+
+* Camel dynamically registers dedicated `direct:custom-lookup-<id>` and `direct:custom-search-<id>` routes at startup with per-source `rateLimitPerSecond` throttling and isolated error handling.
+* Environment variables (`${MY_API_KEY}`) are interpolated inside URLs and HTTP headers so secrets stay out of the JSON file.
+* `priority` controls whether a custom source runs `BEFORE_BUILTIN` or `AFTER_BUILTIN`, and dotted JSON field paths (`data.items`, `authors[0].name`, `genres`) map responses into Katalog media entries.
+
 == PWA Frontend (`katalog-web`)
 
 * **Stack**: https://react.dev/[React 19], https://www.typescriptlang.org/[TypeScript], https://vite.dev/[Vite 6], https://vite-pwa-org.netlify.app/[`vite-plugin-pwa`] (Service Worker with `skipWaiting` + `clientsClaim`), served by https://nginx.org/[Nginx].

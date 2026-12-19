@@ -46,6 +46,7 @@
 - **🐪 Enrichissement automatique multi-sources ([Apache Camel 4.24](https://camel.apache.org/))** :
   - **ISBN (livres, BD, comics)** : [BnF SRU](https://www.bnf.fr/fr/api-et-jeux-de-donnees) → [Open Library](https://openlibrary.org/developers/api) → [Google Books](https://developers.google.com/books)
   - **EAN / UPC (CD, vinyles)** : [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) *(throttling 1 req/s + [Cover Art Archive](https://coverartarchive.org/))* → [Discogs](https://www.discogs.com/developers)
+  - **Sources personnalisées par configuration (`sources.json`)** : ajoute n'importe quelle API JSON via `KATALOG_CUSTOM_SOURCES_FILE` (routes Camel dynamiques, throttling par source, interpolation `${ENV_VAR}`, mapping des champs — voir [`deploy/pi/sources.example.json`](deploy/pi/sources.example.json))
 - **📱 PWA installable** — Une seule application responsive pour mobile et desktop, installable sur l'écran d'accueil avec mises à jour automatiques.
 - **🔐 SSO OIDC & Biométrie (Passkeys)** — Authentification standard [OpenID Connect](https://openid.net/developers/how-connect-works/) (`PKCE S256` + `RS256`/JWKS), compatible **[Pocket ID v3](https://pocket-id.org/)** ou **[Keycloak 26.1](https://www.keycloak.org/)**.
 - **⚡ Rapide & ultra-léger** — Propulsé par **[Yupiik Fusion 1.3](https://www.yupiik.io/fusion/)** (injection de dépendances à la compilation, démarrage ~2 s) : toute la stack de 5 conteneurs tourne sur un **Raspberry Pi 3 B+ (1 Go RAM)** dans ~488 Mo de RAM.

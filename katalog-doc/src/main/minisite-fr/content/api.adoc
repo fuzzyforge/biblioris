@@ -8,6 +8,7 @@ Toutes les routes `/api/*` (hormis `/api/auth/config`) exigent un en-tête `Auth
 | Méthode | Chemin | Description
 
 | `GET` | `/api/auth/config` | Retourne `{ "enabled": true, "issuer": "...", "clientId": "..." }` pour initialiser la PWA.
+| `GET` | `/api/sources` | Liste les sources de données actives (intégrées + personnalisées, sans jamais exposer les jetons/en-têtes).
 |===
 
 == Catalogue & Recherche (Apache Camel)
@@ -90,4 +91,5 @@ curl -H "Authorization: Bearer $TOKEN" \
 | `katalog.oidcClientId` | `katalog-web` | Client ID OIDC transmis à la PWA.
 | `katalog.googleBooksApiKey` | *(vide)* | Clé API Google Books (optionnelle).
 | `katalog.discogsToken` | *(vide)* | Token personnel Discogs (optionnel).
+| `katalog.customSourcesFile` | *(vide)* | Chemin vers un fichier JSON déclarant des sources de données supplémentaires (voir `deploy/pi/sources.example.json`).
 |===

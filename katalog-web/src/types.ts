@@ -84,6 +84,15 @@ export interface PublicWishlistResponse {
   items: PublicWishlistItem[];
 }
 
+export interface SourceInfo {
+  id: string;
+  name: string;
+  kind: string;
+  custom: boolean;
+  supportsLookup: boolean;
+  supportsSearch: boolean;
+}
+
 export interface WishlistItem {
   id: string;
   bookId: string;

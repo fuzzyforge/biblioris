@@ -50,6 +50,14 @@ L'orchestration de recherche par code-barres est assurée par https://camel.apac
 
 En complément du scan de code-barres, `GET /api/books/search` interroge **Google Books**, **Open Library** et **MusicBrainz** (pour la musique ou les recherches tous types), déduplique les résultats par ISBN ou couple `(titre, auteur)` normalisé, fusionne les couvertures/résumés/tags manquants et applique le filtre d'année éventuel.
 
+=== Sources de données personnalisées par configuration (`KATALOG_CUSTOM_SOURCES_FILE`)
+
+Toute API JSON supplémentaire peut être branchée sans recompiler une seule ligne de Java en montant un fichier `sources.json` (modèle dans `deploy/pi/sources.example.json`) via `KATALOG_CUSTOM_SOURCES_FILE=/chemin/vers/sources.json` :
+
+* Apache Camel génère dynamiquement au démarrage les routes `direct:custom-lookup-<id>` et `direct:custom-search-<id>` avec leur propre throttling (`rateLimitPerSecond`) et gestion d'erreurs isolée.
+* Les variables d'environnement (`${MY_API_KEY}`) sont interpolées dans les URLs et en-têtes HTTP afin de ne jamais stocker de secret en clair dans le JSON.
+* `priority` permet d'interroger la source `BEFORE_BUILTIN` ou `AFTER_BUILTIN`, et les chemins pointés (`data.items`, `authors[0].name`, `genres`) mappent automatiquement les champs vers Katalog.
+
 == Frontend PWA (`katalog-web`)
 
 * **Stack** : https://react.dev/[React 19], https://www.typescriptlang.org/[TypeScript], https://vite.dev/[Vite 6], https://vite-pwa-org.netlify.app/[`vite-plugin-pwa`] (Service Worker avec `skipWaiting` + `clientsClaim`), servi par https://nginx.org/[Nginx].

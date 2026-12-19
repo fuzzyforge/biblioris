@@ -22,6 +22,7 @@ import type {
   MediaType,
   PublicWishlistResponse,
   ShareLink,
+  SourceInfo,
   UserMedia,
   WishlistItem,
 } from './types';
@@ -59,6 +60,11 @@ export const api = {
   getCatalog: async (): Promise<MediaItem[]> => {
     const res = await fetch(`${API_BASE}/api/books`, { headers: authHeaders() });
     return handleJson<MediaItem[]>(res);
+  },
+
+  getSources: async (): Promise<SourceInfo[]> => {
+    const res = await fetch(`${API_BASE}/api/sources`, { headers: authHeaders() });
+    return handleJson<SourceInfo[]>(res);
   },
 
   searchCatalog: async (params: {

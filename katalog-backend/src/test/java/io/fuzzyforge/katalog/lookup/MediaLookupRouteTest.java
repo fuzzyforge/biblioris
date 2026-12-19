@@ -76,7 +76,8 @@ class MediaLookupRouteTest {
                 false,
                 "",
                 "",
-                "katalog-web");
+                "katalog-web",
+                "");
         service = new BookLookupService(jsonMapper, config);
     }
 
@@ -361,6 +362,127 @@ class MediaLookupRouteTest {
         assertEquals("VINYL", vinyl.type());
         assertEquals("stoner metal, doom metal", vinyl.tags());
         assertEquals(baseUrl + "/release/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/front-250", vinyl.coverUrl());
+    }
+
+    @Test
+    void customSourceFromJsonConfigWorksForLookupAndSearch() throws Exception {
+        final var customServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        customServer.createContext("/v1/lookup", ex -> respond(ex, StubResponse.ok("""
+                {
+                  "data": {
+                    "items": [
+                      {
+                        "title": "L'Incal Intégrale",
+                        "creators": [{"name": "Jodorowsky"}, {"name": "Moebius"}],
+                        "publisher": {"name": "Les Humanoïdes Associés"},
+                        "release_date": "1981-05-01",
+                        "cover": {"url": "http://img.custom.test/incal.jpg"},
+                        "series": "L'Incal",
+                        "volume": "1",
+                        "synopsis": "John Difool plonge dans la cité-puits.",
+                        "genres": ["Science-Fiction", "Bande dessinée"]
+                      }
+                    ]
+                  }
+                }
+                """)));
+        customServer.createContext("/v1/search", ex -> respond(ex, StubResponse.ok("""
+                {
+                  "results": [
+                    {
+                      "isbn13": "9782731622010",
+                      "title": "Arzach",
+                      "creators": ["Moebius"],
+                      "release_date": "1976",
+                      "genres": ["Science-Fiction"]
+                    }
+                  ]
+                }
+                """)));
+        customServer.start();
+        final var customBase = "http://127.0.0.1:" + customServer.getAddress().getPort();
+        final var tmpFile = java.nio.file.Files.createTempFile("katalog-sources-", ".json");
+        try {
+            java.nio.file.Files.writeString(tmpFile, """
+                    [
+                      {
+                        "id": "custom-bd",
+                        "name": "Ma Base BD",
+                        "enabled": true,
+                        "kind": "BOOK",
+                        "priority": "BEFORE_BUILTIN",
+                        "rateLimitPerSecond": 5,
+                        "headers": {
+                          "X-Custom-Source": "katalog-test"
+                        },
+                        "barcodeLookup": {
+                          "url": "%s/v1/lookup?isbn={barcode}",
+                          "itemsPath": "data.items",
+                          "fields": {
+                            "title": "title",
+                            "author": "creators",
+                            "publisher": "publisher.name",
+                            "year": "release_date",
+                            "coverUrl": "cover.url",
+                            "series": "series",
+                            "volume": "volume",
+                            "summary": "synopsis",
+                            "tags": "genres"
+                          }
+                        },
+                        "search": {
+                          "url": "%s/v1/search?q={query}&limit={limit}",
+                          "itemsPath": "results",
+                          "fields": {
+                            "isbn": "isbn13",
+                            "title": "title",
+                            "author": "creators",
+                            "year": "release_date",
+                            "tags": "genres"
+                          }
+                        }
+                      }
+                    ]
+                    """.formatted(customBase, customBase));
+
+            final var cfg = new KatalogConfiguration(
+                    "", "", baseUrl, baseUrl, baseUrl, baseUrl, baseUrl, baseUrl,
+                    false, "", "", "katalog-web", tmpFile.toString());
+            final var customService = new BookLookupService(jsonMapper, cfg);
+            try {
+                // 1. Lookup BEFORE_BUILTIN
+                final var found = customService.lookupByBarcode("9782731622003", MediaType.BD);
+                assertTrue(found.isPresent());
+                assertEquals("L'Incal Intégrale", found.get().title());
+                assertEquals("Jodorowsky, Moebius", found.get().author());
+                assertEquals("Les Humanoïdes Associés", found.get().publisher());
+                assertEquals(1981, found.get().publicationYear());
+                assertEquals("L'Incal", found.get().series());
+                assertEquals("1", found.get().volume());
+                assertEquals("custom-bd", found.get().source());
+                assertEquals("https://img.custom.test/incal.jpg", found.get().coverUrl());
+                assertEquals("Science-Fiction, Bande dessinée", found.get().tags());
+
+                // 2. Search aggregated
+                final var results = customService.search(new MediaSearchQuery("Arzach", null, null, null, MediaType.BD, 10));
+                assertEquals(1, results.size());
+                assertEquals("Arzach", results.get(0).title());
+                assertEquals("custom-bd", results.get(0).source());
+
+                // 3. Active sources list
+                assertTrue(customService.listActiveSources().stream()
+                        .anyMatch(s -> "custom-bd".equals(s.id()) && s.custom() && s.supportsLookup() && s.supportsSearch()));
+
+                // 4. Env interpolation
+                assertEquals("Bearer secret-123",
+                        JsonPathExtractor.interpolateEnv("Bearer ${MY_TOKEN}", k -> "MY_TOKEN".equals(k) ? "secret-123" : null));
+            } finally {
+                customService.stop();
+            }
+        } finally {
+            customServer.stop(0);
+            java.nio.file.Files.deleteIfExists(tmpFile);
+        }
     }
 
     private static void respond(final HttpExchange ex, final StubResponse stub) throws IOException {

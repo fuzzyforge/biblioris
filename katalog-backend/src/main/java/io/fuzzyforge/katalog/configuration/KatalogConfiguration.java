@@ -44,5 +44,7 @@ public record KatalogConfiguration(
         @Property(defaultValue = "\"\"", documentation = "URL JWKS (optionnelle, déduite de l'issuer si vide).")
         String oidcJwksUri,
         @Property(defaultValue = "\"katalog-web\"", documentation = "Client ID OIDC exposé à la PWA.")
-        String oidcClientId
+        String oidcClientId,
+        @Property(defaultValue = "\"\"", documentation = "Chemin vers un fichier JSON déclarant des sources de données supplémentaires (lookup/recherche).")
+        String customSourcesFile
 ) {}

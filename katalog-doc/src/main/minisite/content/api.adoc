@@ -8,6 +8,7 @@ All `/api/*` endpoints (except `/api/auth/config`) require an `Authorization: Be
 | Method | Path | Description
 
 | `GET` | `/api/auth/config` | Returns `{ "enabled": true, "issuer": "...", "clientId": "..." }` to initialize the PWA.
+| `GET` | `/api/sources` | Lists active built-in and custom enrichment data sources (without exposing tokens/headers).
 |===
 
 == Catalog & Barcode Lookup (Apache Camel)
@@ -90,4 +91,5 @@ curl -H "Authorization: Bearer $TOKEN" \
 | `katalog.oidcClientId` | `katalog-web` | OIDC Client ID exposed to the PWA.
 | `katalog.googleBooksApiKey` | *(empty)* | Optional Google Books API key.
 | `katalog.discogsToken` | *(empty)* | Optional Discogs personal access token.
+| `katalog.customSourcesFile` | *(empty)* | Path to a JSON file declaring custom enrichment/search data sources (see `deploy/pi/sources.example.json`).
 |===

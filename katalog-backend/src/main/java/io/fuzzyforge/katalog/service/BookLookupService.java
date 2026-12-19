@@ -17,11 +17,14 @@
 package io.fuzzyforge.katalog.service;
 
 import io.fuzzyforge.katalog.configuration.KatalogConfiguration;
+import io.fuzzyforge.katalog.lookup.CustomSourceDefinition;
+import io.fuzzyforge.katalog.lookup.CustomSourceLoader;
 import io.fuzzyforge.katalog.lookup.MediaLookupRouteBuilder;
 import io.fuzzyforge.katalog.lookup.MediaParsers;
 import io.fuzzyforge.katalog.lookup.MediaSearchQuery;
 import io.fuzzyforge.katalog.model.Book;
 import io.fuzzyforge.katalog.model.MediaType;
+import io.fuzzyforge.katalog.model.SourceInfo;
 import io.yupiik.fusion.framework.api.scope.ApplicationScoped;
 import io.yupiik.fusion.framework.build.api.lifecycle.Destroy;
 import io.yupiik.fusion.json.JsonMapper;
@@ -42,16 +45,41 @@ public class BookLookupService {
 
     private final CamelContext camelContext;
     private final ProducerTemplate producerTemplate;
+    private final KatalogConfiguration config;
+    private final List<CustomSourceDefinition> customSources;
 
     public BookLookupService(final JsonMapper jsonMapper, final KatalogConfiguration config) {
+        this.config = config;
+        this.customSources = CustomSourceLoader.load(config.customSourcesFile(), jsonMapper);
         this.camelContext = new DefaultCamelContext();
         try {
-            this.camelContext.addRoutes(new MediaLookupRouteBuilder(config, jsonMapper));
+            this.camelContext.addRoutes(new MediaLookupRouteBuilder(config, jsonMapper, customSources));
             this.camelContext.start();
             this.producerTemplate = this.camelContext.createProducerTemplate();
         } catch (final Exception e) {
             throw new IllegalStateException("Impossible de démarrer le contexte Apache Camel de lookup", e);
         }
+    }
+
+    public List<SourceInfo> listActiveSources() {
+        final var list = new java.util.ArrayList<SourceInfo>();
+        list.add(new SourceInfo("bnf", "BnF SRU", "BOOK", false, true, false));
+        list.add(new SourceInfo("openlibrary", "Open Library", "BOOK", false, true, true));
+        list.add(new SourceInfo("google-books", "Google Books", "BOOK", false, true, true));
+        list.add(new SourceInfo("musicbrainz", "MusicBrainz", "MUSIC", false, true, true));
+        if (config.discogsToken() != null && !config.discogsToken().isBlank()) {
+            list.add(new SourceInfo("discogs", "Discogs", "MUSIC", false, true, false));
+        }
+        for (final var src : customSources) {
+            list.add(new SourceInfo(
+                    src.id(),
+                    src.name(),
+                    src.kind(),
+                    true,
+                    src.barcodeLookup() != null && src.barcodeLookup().isConfigured(),
+                    src.search() != null && src.search().isConfigured()));
+        }
+        return List.copyOf(list);
     }
 
     public Optional<Book> lookupByIsbn(final String isbn) {

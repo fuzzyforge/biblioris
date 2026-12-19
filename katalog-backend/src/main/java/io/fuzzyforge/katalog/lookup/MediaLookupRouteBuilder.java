@@ -46,11 +46,19 @@ public class MediaLookupRouteBuilder extends RouteBuilder {
 
     private final KatalogConfiguration config;
     private final JsonMapper jsonMapper;
+    private final java.util.List<CustomSourceDefinition> customSources;
     private org.apache.camel.ProducerTemplate internalProducer;
 
     public MediaLookupRouteBuilder(final KatalogConfiguration config, final JsonMapper jsonMapper) {
+        this(config, jsonMapper, java.util.List.of());
+    }
+
+    public MediaLookupRouteBuilder(final KatalogConfiguration config,
+                                   final JsonMapper jsonMapper,
+                                   final java.util.List<CustomSourceDefinition> customSources) {
         this.config = config;
         this.jsonMapper = jsonMapper;
+        this.customSources = customSources != null ? java.util.List.copyOf(customSources) : java.util.List.of();
     }
 
     @Override
@@ -83,26 +91,40 @@ public class MediaLookupRouteBuilder extends RouteBuilder {
                         .to("direct:lookup-book")
                 .end();
 
-        from("direct:lookup-book")
-                .routeId("katalog-lookup-book")
-                .to("direct:lookup-bnf")
-                .choice()
-                    .when(body().isNull())
-                        .to("direct:lookup-openlibrary")
-                .end()
-                .choice()
-                    .when(body().isNull())
-                        .to("direct:lookup-google-books")
-                .end();
+        final var bookRoute = from("direct:lookup-book").routeId("katalog-lookup-book");
+        for (final var src : customSources) {
+            if (src.isBeforeBuiltin() && src.supportsBook() && src.barcodeLookup() != null && src.barcodeLookup().isConfigured()) {
+                bookRoute.choice().when(body().isNull()).to("direct:custom-lookup-" + src.id()).end();
+            }
+        }
+        bookRoute
+                .choice().when(body().isNull()).to("direct:lookup-bnf").end()
+                .choice().when(body().isNull()).to("direct:lookup-openlibrary").end()
+                .choice().when(body().isNull()).to("direct:lookup-google-books").end();
+        for (final var src : customSources) {
+            if (!src.isBeforeBuiltin() && src.supportsBook() && src.barcodeLookup() != null && src.barcodeLookup().isConfigured()) {
+                bookRoute.choice().when(body().isNull()).to("direct:custom-lookup-" + src.id()).end();
+            }
+        }
 
-        from("direct:lookup-music")
-                .routeId("katalog-lookup-music")
-                .to("direct:lookup-musicbrainz")
+        final var musicRoute = from("direct:lookup-music").routeId("katalog-lookup-music");
+        for (final var src : customSources) {
+            if (src.isBeforeBuiltin() && src.supportsMusic() && src.barcodeLookup() != null && src.barcodeLookup().isConfigured()) {
+                musicRoute.choice().when(body().isNull()).to("direct:custom-lookup-" + src.id()).end();
+            }
+        }
+        musicRoute
+                .choice().when(body().isNull()).to("direct:lookup-musicbrainz").end()
                 .choice()
                     .when(exchange -> exchange.getIn().getBody(Book.class) == null
                             && config.discogsToken() != null && !config.discogsToken().isBlank())
                         .to("direct:lookup-discogs")
                 .end();
+        for (final var src : customSources) {
+            if (!src.isBeforeBuiltin() && src.supportsMusic() && src.barcodeLookup() != null && src.barcodeLookup().isConfigured()) {
+                musicRoute.choice().when(body().isNull()).to("direct:custom-lookup-" + src.id()).end();
+            }
+        }
 
         from("direct:lookup-bnf")
                 .routeId("katalog-lookup-bnf")
@@ -268,6 +290,18 @@ public class MediaLookupRouteBuilder extends RouteBuilder {
                             olResults != null ? olResults : java.util.List.of(),
                             q.year(),
                             q.clampedLimit());
+                    for (final var src : customSources) {
+                        if (src.supportsBook() && src.search() != null && src.search().isConfigured()) {
+                            @SuppressWarnings("unchecked")
+                            final var customRes = (java.util.List<Book>) internalProducer.requestBodyAndHeader(
+                                    "direct:custom-search-" + src.id(), null, HEADER_SEARCH_QUERY, q, java.util.List.class);
+                            if (customRes != null && !customRes.isEmpty()) {
+                                merged = src.isBeforeBuiltin()
+                                        ? MediaParsers.mergeSearchResults(customRes, merged, q.year(), q.clampedLimit())
+                                        : MediaParsers.mergeSearchResults(merged, customRes, q.year(), q.clampedLimit());
+                            }
+                        }
+                    }
                     if (q.type() == null && merged.size() < q.clampedLimit()) {
                         @SuppressWarnings("unchecked")
                         final var musicResults = (java.util.List<Book>) internalProducer.requestBodyAndHeader(
@@ -402,8 +436,96 @@ public class MediaLookupRouteBuilder extends RouteBuilder {
                     final var json = exchange.getIn().getBody(String.class);
                     final var parsed = MediaParsers.parseMusicBrainzSearch(
                             json, q.type(), config.coverArtArchiveBaseUrl(), jsonMapper);
-                    exchange.getIn().setBody(MediaParsers.mergeSearchResults(parsed, java.util.List.of(), q.year(), q.clampedLimit()));
+                    var merged = MediaParsers.mergeSearchResults(parsed, java.util.List.of(), q.year(), q.clampedLimit());
+                    for (final var src : customSources) {
+                        if (src.supportsMusic() && src.search() != null && src.search().isConfigured()) {
+                            @SuppressWarnings("unchecked")
+                            final var customRes = (java.util.List<Book>) internalProducer.requestBodyAndHeader(
+                                    "direct:custom-search-" + src.id(), null, HEADER_SEARCH_QUERY, q, java.util.List.class);
+                            if (customRes != null && !customRes.isEmpty()) {
+                                merged = src.isBeforeBuiltin()
+                                        ? MediaParsers.mergeSearchResults(customRes, merged, q.year(), q.clampedLimit())
+                                        : MediaParsers.mergeSearchResults(merged, customRes, q.year(), q.clampedLimit());
+                            }
+                        }
+                    }
+                    exchange.getIn().setBody(merged);
                 });
+
+        // === Routes Camel générées dynamiquement pour les sources custom (sources.json) ===
+        for (final var src : customSources) {
+            if (src.barcodeLookup() != null && src.barcodeLookup().isConfigured()) {
+                final var lookupSpec = src.barcodeLookup();
+                org.apache.camel.model.ProcessorDefinition<?> route = from("direct:custom-lookup-" + src.id())
+                        .routeId("katalog-custom-lookup-" + src.id());
+                if (src.rateLimitPerSecond() > 0) {
+                    route = route.throttle(src.rateLimitPerSecond()).timePeriodMillis(1000);
+                }
+                route.process(exchange -> {
+                            final var barcode = exchange.getIn().getHeader(HEADER_BARCODE, String.class);
+                            final var resolvedUrl = JsonPathExtractor.interpolateEnv(lookupSpec.url())
+                                    .replace("{barcode}", URLEncoder.encode(barcode != null ? barcode : "", StandardCharsets.UTF_8));
+                            final var sep = resolvedUrl.contains("?") ? "&" : "?";
+                            exchange.getIn().setHeader(HEADER_TARGET_URL, resolvedUrl + sep + HTTP_OPTIONS);
+                            exchange.getIn().setHeader(Exchange.HTTP_METHOD, "GET");
+                            exchange.getIn().setHeader("User-Agent", USER_AGENT);
+                            src.headers().forEach((k, v) ->
+                                    exchange.getIn().setHeader(k, JsonPathExtractor.interpolateEnv(v)));
+                        })
+                        .toD("${header.katalogTargetUrl}")
+                        .process(exchange -> {
+                            final var status = exchange.getIn().getHeader(Exchange.HTTP_RESPONSE_CODE, Integer.class);
+                            if (status == null || status != 200) {
+                                exchange.getIn().setBody(null);
+                                return;
+                            }
+                            final var json = exchange.getIn().getBody(String.class);
+                            final var barcode = exchange.getIn().getHeader(HEADER_BARCODE, String.class);
+                            final var requested = exchange.getIn().getHeader(HEADER_MEDIA_TYPE, MediaType.class);
+                            final var books = JsonPathExtractor.parseBooks(json, src, lookupSpec, barcode, requested, jsonMapper);
+                            exchange.getIn().setBody(books.isEmpty() ? null : books.get(0));
+                        });
+            }
+
+            if (src.search() != null && src.search().isConfigured()) {
+                final var searchSpec = src.search();
+                org.apache.camel.model.ProcessorDefinition<?> route = from("direct:custom-search-" + src.id())
+                        .routeId("katalog-custom-search-" + src.id());
+                if (src.rateLimitPerSecond() > 0) {
+                    route = route.throttle(src.rateLimitPerSecond()).timePeriodMillis(1000);
+                }
+                route.process(exchange -> {
+                            final var q = exchange.getIn().getHeader(HEADER_SEARCH_QUERY, MediaSearchQuery.class);
+                            final var resolvedUrl = JsonPathExtractor.interpolateEnv(searchSpec.url())
+                                    .replace("{query}", encodeOrEmpty(q.query()))
+                                    .replace("{author}", encodeOrEmpty(q.author()))
+                                    .replace("{genre}", encodeOrEmpty(q.genre()))
+                                    .replace("{year}", q.year() != null ? String.valueOf(q.year()) : "")
+                                    .replace("{limit}", String.valueOf(q.clampedLimit()));
+                            final var sep = resolvedUrl.contains("?") ? "&" : "?";
+                            exchange.getIn().setHeader(HEADER_TARGET_URL, resolvedUrl + sep + HTTP_OPTIONS);
+                            exchange.getIn().setHeader(Exchange.HTTP_METHOD, "GET");
+                            exchange.getIn().setHeader("User-Agent", USER_AGENT);
+                            src.headers().forEach((k, v) ->
+                                    exchange.getIn().setHeader(k, JsonPathExtractor.interpolateEnv(v)));
+                        })
+                        .toD("${header.katalogTargetUrl}")
+                        .process(exchange -> {
+                            final var status = exchange.getIn().getHeader(Exchange.HTTP_RESPONSE_CODE, Integer.class);
+                            final var q = exchange.getIn().getHeader(HEADER_SEARCH_QUERY, MediaSearchQuery.class);
+                            if (status == null || status != 200) {
+                                exchange.getIn().setBody(java.util.List.of());
+                                return;
+                            }
+                            final var json = exchange.getIn().getBody(String.class);
+                            exchange.getIn().setBody(JsonPathExtractor.parseBooks(json, src, searchSpec, null, q.type(), jsonMapper));
+                        });
+            }
+        }
+    }
+
+    private static String encodeOrEmpty(final String val) {
+        return val != null && !val.isBlank() ? URLEncoder.encode(val.trim(), StandardCharsets.UTF_8) : "";
     }
 
     private static String stripTrailingSlash(final String url) {

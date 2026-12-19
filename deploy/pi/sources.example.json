@@ -1,0 +1,42 @@
+[
+  {
+    "id": "my-custom-books",
+    "name": "Ma Base Perso",
+    "enabled": true,
+    "kind": "BOOK",
+    "priority": "AFTER_BUILTIN",
+    "rateLimitPerSecond": 2,
+    "headers": {
+      "Authorization": "Bearer ${MY_CUSTOM_API_TOKEN}"
+    },
+    "barcodeLookup": {
+      "url": "https://api.example.org/v1/books?isbn={barcode}",
+      "itemsPath": "data.items",
+      "fields": {
+        "title": "title",
+        "author": "authors",
+        "publisher": "publisher.name",
+        "year": "published_date",
+        "coverUrl": "cover.url",
+        "series": "series.name",
+        "volume": "volume_number",
+        "summary": "description",
+        "tags": "genres"
+      }
+    },
+    "search": {
+      "url": "https://api.example.org/v1/search?q={query}&author={author}&genre={genre}&year={year}&limit={limit}",
+      "itemsPath": "data.items",
+      "fields": {
+        "isbn": "isbn13",
+        "title": "title",
+        "author": "authors",
+        "publisher": "publisher.name",
+        "year": "published_date",
+        "coverUrl": "cover.url",
+        "summary": "description",
+        "tags": "genres"
+      }
+    }
+  }
+]
