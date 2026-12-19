@@ -41,6 +41,17 @@ interface SearchViewProps {
 
 const MEDIA_TYPES: MediaType[] = ['BOOK', 'BD', 'COMICS', 'CD', 'VINYL'];
 
+const LANGUAGES: { code: string; label: string }[] = [
+  { code: '', label: 'Toutes langues' },
+  { code: 'fr', label: 'Français' },
+  { code: 'en', label: 'Anglais' },
+  { code: 'es', label: 'Espagnol' },
+  { code: 'de', label: 'Allemand' },
+  { code: 'it', label: 'Italien' },
+  { code: 'pt', label: 'Portugais' },
+  { code: 'ja', label: 'Japonais' },
+];
+
 const QUICK_GENRES: { label: string; genre: string; type?: MediaType }[] = [
   { label: 'Science-Fiction', genre: 'Science Fiction', type: 'BOOK' },
   { label: 'Fantasy', genre: 'Fantasy', type: 'BOOK' },
@@ -64,6 +75,7 @@ export function SearchView({
   const [author, setAuthor] = useState('');
   const [year, setYear] = useState('');
   const [genre, setGenre] = useState('');
+  const [lang, setLang] = useState('');
   const [mediaType, setMediaType] = useState<MediaType | ''>('');
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -95,13 +107,14 @@ export function SearchView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialQuery]);
 
-  const activeFiltersCount = [author.trim(), year.trim(), genre.trim()].filter(Boolean).length;
+  const activeFiltersCount = [author.trim(), year.trim(), genre.trim(), lang.trim()].filter(Boolean).length;
 
   const runSearch = async (overrides?: {
     q?: string;
     author?: string;
     year?: string;
     genre?: string;
+    lang?: string;
     type?: MediaType | '';
   }) => {
     const params = {
@@ -109,6 +122,7 @@ export function SearchView({
       author: overrides?.author !== undefined ? overrides.author : author,
       year: overrides?.year !== undefined ? overrides.year : year,
       genre: overrides?.genre !== undefined ? overrides.genre : genre,
+      lang: overrides?.lang !== undefined ? overrides.lang : lang,
       type: overrides?.type !== undefined ? overrides.type : mediaType,
       limit: 16,
     };
@@ -149,11 +163,19 @@ export function SearchView({
     }
   };
 
+  const handleLangChange = (nextLang: string) => {
+    setLang(nextLang);
+    if (query.trim() || author.trim() || genre.trim() || year.trim()) {
+      runSearch({ lang: nextLang });
+    }
+  };
+
   const resetFilters = () => {
     setQuery('');
     setAuthor('');
     setYear('');
     setGenre('');
+    setLang('');
     setMediaType('');
     setResults([]);
     setSearched(false);
@@ -253,6 +275,19 @@ export function SearchView({
               {MEDIA_LABELS[t]}
             </button>
           ))}
+          <select
+            className="select"
+            style={{ padding: '5px 10px', fontSize: '0.82rem', borderRadius: 999 }}
+            value={lang}
+            onChange={(e) => handleLangChange(e.target.value)}
+            aria-label="Filtrer par langue"
+          >
+            {LANGUAGES.map((l) => (
+              <option key={l.code || 'all'} value={l.code}>
+                {l.label}
+              </option>
+            ))}
+          </select>
           {(query || activeFiltersCount > 0 || mediaType !== '') && (
             <button
               type="button"

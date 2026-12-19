@@ -24,14 +24,33 @@ public record MediaSearchQuery(
         Integer year,
         String genre,
         MediaType type,
+        String lang,
         int limit
 ) {
+    public MediaSearchQuery(
+            final String query,
+            final String author,
+            final Integer year,
+            final String genre,
+            final MediaType type,
+            final int limit) {
+        this(query, author, year, genre, type, null, limit);
+    }
+
     public boolean isEmpty() {
         return isBlank(query) && isBlank(author) && isBlank(genre) && year == null;
     }
 
     public int clampedLimit() {
         return Math.max(1, Math.min(limit <= 0 ? 12 : limit, 20));
+    }
+
+    public String normalizedLang() {
+        if (lang == null || lang.isBlank()) {
+            return null;
+        }
+        final var clean = lang.trim().toLowerCase(java.util.Locale.ROOT);
+        return clean.length() == 2 && clean.chars().allMatch(Character::isLetter) ? clean : null;
     }
 
     private static boolean isBlank(final String s) {

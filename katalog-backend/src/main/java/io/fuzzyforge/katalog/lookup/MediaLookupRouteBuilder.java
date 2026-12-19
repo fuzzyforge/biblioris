@@ -340,8 +340,9 @@ public class MediaLookupRouteBuilder extends RouteBuilder {
                     final var apiKey = config.googleBooksApiKey() != null && !config.googleBooksApiKey().isBlank()
                             ? "&key=" + config.googleBooksApiKey()
                             : "";
+                    final var langParam = q.normalizedLang() != null ? "&langRestrict=" + q.normalizedLang() : "";
                     final var url = stripTrailingSlash(config.googleBooksBaseUrl())
-                            + "/books/v1/volumes?q=" + encoded + "&maxResults=" + q.clampedLimit() + apiKey + "&" + HTTP_OPTIONS;
+                            + "/books/v1/volumes?q=" + encoded + "&maxResults=" + q.clampedLimit() + langParam + apiKey + "&" + HTTP_OPTIONS;
                     exchange.getIn().setHeader(HEADER_TARGET_URL, url);
                     exchange.getIn().setHeader(Exchange.HTTP_METHOD, "GET");
                     exchange.getIn().setHeader("User-Agent", USER_AGENT);
@@ -378,6 +379,14 @@ public class MediaLookupRouteBuilder extends RouteBuilder {
                     }
                     if (q.year() != null) {
                         params.add("first_publish_year=" + q.year());
+                    }
+                    if (q.normalizedLang() != null) {
+                        final var iso2 = q.normalizedLang();
+                        final var iso3 = toOpenLibraryLang(iso2);
+                        if (iso3 != null) {
+                            params.add("language=" + iso3);
+                        }
+                        params.add("lang=" + iso2);
                     }
                     params.add("limit=" + q.clampedLimit());
                     params.add("fields=key,title,author_name,publisher,first_publish_year,cover_i,isbn,subject,first_sentence");
@@ -501,6 +510,7 @@ public class MediaLookupRouteBuilder extends RouteBuilder {
                                     .replace("{author}", encodeOrEmpty(q.author()))
                                     .replace("{genre}", encodeOrEmpty(q.genre()))
                                     .replace("{year}", q.year() != null ? String.valueOf(q.year()) : "")
+                                    .replace("{lang}", q.normalizedLang() != null ? q.normalizedLang() : "")
                                     .replace("{limit}", String.valueOf(q.clampedLimit()));
                             final var sep = resolvedUrl.contains("?") ? "&" : "?";
                             exchange.getIn().setHeader(HEADER_TARGET_URL, resolvedUrl + sep + HTTP_OPTIONS);
@@ -526,6 +536,19 @@ public class MediaLookupRouteBuilder extends RouteBuilder {
 
     private static String encodeOrEmpty(final String val) {
         return val != null && !val.isBlank() ? URLEncoder.encode(val.trim(), StandardCharsets.UTF_8) : "";
+    }
+
+    private static String toOpenLibraryLang(final String iso2) {
+        return switch (iso2) {
+            case "fr" -> "fre";
+            case "en" -> "eng";
+            case "es" -> "spa";
+            case "de" -> "ger";
+            case "it" -> "ita";
+            case "pt" -> "por";
+            case "ja" -> "jpn";
+            default -> null;
+        };
     }
 
     private static String stripTrailingSlash(final String url) {

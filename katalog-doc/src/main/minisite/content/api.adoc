@@ -18,7 +18,7 @@ All `/api/*` endpoints (except `/api/auth/config`) require an `Authorization: Be
 
 | `GET` | `/api/books` | Lists all media entries in the shared catalog.
 | `GET` | `/api/books/{id}` | Retrieves a single media entry by ID.
-| `GET` | `/api/books/search?q=...&author=...&year=...&genre=...&type=...&limit=...` | Multi-criteria search across Google Books, Open Library, and MusicBrainz (deduplicated, with covers, tags, and summaries).
+| `GET` | `/api/books/search?q=...&author=...&year=...&genre=...&lang=...&type=...&limit=...` | Multi-criteria search across Google Books, Open Library, and MusicBrainz (deduplicated, with language filter, covers, tags, and summaries).
 | `GET` | `/api/books/check/{code}?type=...` | Shop Mode check: returns `IN_LIBRARY`, `IN_WISHLIST`, `AVAILABLE`, or `NOT_FOUND`, plus `ownedByOthersCount` and Camel fallback lookup.
 | `GET` | `/api/books/lookup/{code}?type=BOOK\|BD\|COMICS\|CD\|VINYL` | Queries Apache Camel routes (BnF / Open Library / Google Books / MusicBrainz / Discogs) without persisting.
 | `POST` | `/api/books/isbn/{code}?type=...` | Runs Camel lookup and persists the entry in the catalog (idempotent if already present).

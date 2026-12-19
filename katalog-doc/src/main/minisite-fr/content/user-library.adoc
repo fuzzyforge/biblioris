@@ -12,7 +12,7 @@ Restez sur **Rechercher & Explorer** (mode par défaut) :
 image::{minisiteBase}/images/screenshot-search.png[Recherche multi-critères et exploration dans Katalog,width=100%]
 
 * Saisissez un **titre, une série ou un artiste** dans la barre principale.
-* Filtrez par **type de média** (`Tous`, `Livre`, `BD`, `Comics`, `CD`, `Vinyle`).
+* Filtrez par **type de média** (`Tous`, `Livre`, `BD`, `Comics`, `CD`, `Vinyle`) et par **langue** (`Français`, `Anglais`, `Espagnol`, `Allemand`, `Italien`, `Portugais`, `Japonais`) — les résultats se mettent à jour dynamiquement.
 * Dépliez **Filtres** pour affiner par **Auteur / Artiste**, **Année** ou **Genre / Tag** — ou cliquez directement sur une suggestion de genre pour explorer immédiatement.
 * Parcourez les résultats présentés en cartes visuelles (couverture, badges type & source, tags cliquables, extrait de résumé).
 * Cliquez sur une carte pour lire le **résumé complet** dans un aperçu détaillé, cliquez sur un **tag** pour rebondir sur ce genre, ou cliquez sur **+ Bibliothèque** / **♥ Wishlist** pour l'ajouter en un clic (les médias déjà présents affichent un badge vert `Ajouté`).

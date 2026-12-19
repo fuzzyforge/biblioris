@@ -72,6 +72,7 @@ export const api = {
     author?: string;
     year?: string;
     genre?: string;
+    lang?: string;
     type?: MediaType | '';
     limit?: number;
   }): Promise<MediaItem[]> => {
@@ -80,6 +81,7 @@ export const api = {
     if (params.author?.trim()) qs.set('author', params.author.trim());
     if (params.year?.trim()) qs.set('year', params.year.trim());
     if (params.genre?.trim()) qs.set('genre', params.genre.trim());
+    if (params.lang?.trim()) qs.set('lang', params.lang.trim());
     if (params.type) qs.set('type', params.type);
     if (params.limit) qs.set('limit', String(params.limit));
     const res = await fetch(`${API_BASE}/api/books/search?${qs.toString()}`, {

@@ -173,6 +173,7 @@ public class BookEndpoint {
         final var genre = request.parameter("genre");
         final var yearParam = request.parameter("year");
         final var limitParam = request.parameter("limit");
+        final var lang = request.parameter("lang");
         final var type = MediaType.fromStringOrNull(request.parameter("type"));
 
         Integer year = null;
@@ -192,7 +193,7 @@ public class BookEndpoint {
             }
         }
 
-        final var query = new MediaSearchQuery(q, author, year, genre, type, limit);
+        final var query = new MediaSearchQuery(q, author, year, genre, type, lang, limit);
         if (query.isEmpty()) {
             return Response.of()
                     .status(400)
