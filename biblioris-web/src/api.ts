@@ -1,0 +1,112 @@
+import { clearSession, getAccessToken } from './auth';
+import type { MediaItem, MediaType, UserMedia, WishlistItem } from './types';
+
+const API_BASE = import.meta.env.VITE_API_URL ?? '';
+
+function authHeaders(extra?: Record<string, string>): Record<string, string> {
+  const token = getAccessToken();
+  return {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...extra,
+  };
+}
+
+async function handleJson<T>(res: Response): Promise<T> {
+  if (res.status === 401) {
+    clearSession();
+    window.location.reload();
+    throw new Error('Session expirée, reconnexion en cours…');
+  }
+  if (!res.ok) {
+    let message = `Erreur HTTP ${res.status}`;
+    try {
+      const err = (await res.json()) as { error?: string };
+      if (err.error) message = err.error;
+    } catch {
+      // ignore non-json error bodies
+    }
+    throw new Error(message);
+  }
+  return (await res.json()) as T;
+}
+
+export const api = {
+  getCatalog: async (): Promise<MediaItem[]> => {
+    const res = await fetch(`${API_BASE}/api/books`, { headers: authHeaders() });
+    return handleJson<MediaItem[]>(res);
+  },
+
+  lookupBarcode: async (barcode: string, type?: MediaType): Promise<MediaItem | null> => {
+    const clean = barcode.replace(/[\s-]+/g, '').trim();
+    const qs = type ? `?type=${encodeURIComponent(type)}` : '';
+    const res = await fetch(`${API_BASE}/api/books/lookup/${encodeURIComponent(clean)}${qs}`, {
+      headers: authHeaders(),
+    });
+    if (res.status === 404) return null;
+    return handleJson<MediaItem>(res);
+  },
+
+  addByBarcode: async (barcode: string, type?: MediaType): Promise<MediaItem> => {
+    const clean = barcode.replace(/[\s-]+/g, '').trim();
+    const qs = type ? `?type=${encodeURIComponent(type)}` : '';
+    const res = await fetch(`${API_BASE}/api/books/add/${encodeURIComponent(clean)}${qs}`, {
+      method: 'POST',
+      headers: authHeaders(),
+    });
+    return handleJson<MediaItem>(res);
+  },
+
+  createManual: async (payload: Omit<MediaItem, 'id' | 'source'>): Promise<MediaItem> => {
+    const res = await fetch(`${API_BASE}/api/books`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ ...payload, id: null, source: 'manual' }),
+    });
+    return handleJson<MediaItem>(res);
+  },
+
+  getUserLibrary: async (): Promise<UserMedia[]> => {
+    const res = await fetch(`${API_BASE}/api/user-books`, { headers: authHeaders() });
+    return handleJson<UserMedia[]>(res);
+  },
+
+  addToLibrary: async (bookId: string): Promise<UserMedia> => {
+    const res = await fetch(`${API_BASE}/api/user-books/${encodeURIComponent(bookId)}`, {
+      method: 'POST',
+      headers: authHeaders(),
+    });
+    return handleJson<UserMedia>(res);
+  },
+
+  updateLibraryEntry: async (id: string, data: Partial<UserMedia>): Promise<UserMedia> => {
+    const res = await fetch(`${API_BASE}/api/user-books/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(data),
+    });
+    return handleJson<UserMedia>(res);
+  },
+
+  getWishlist: async (): Promise<WishlistItem[]> => {
+    const res = await fetch(`${API_BASE}/api/wishlist`, { headers: authHeaders() });
+    return handleJson<WishlistItem[]>(res);
+  },
+
+  addToWishlist: async (bookId: string): Promise<WishlistItem> => {
+    const res = await fetch(`${API_BASE}/api/wishlist/${encodeURIComponent(bookId)}`, {
+      method: 'POST',
+      headers: authHeaders(),
+    });
+    return handleJson<WishlistItem>(res);
+  },
+
+  removeFromWishlist: async (id: string): Promise<void> => {
+    const res = await fetch(`${API_BASE}/api/wishlist/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    });
+    if (!res.ok && res.status !== 204) {
+      throw new Error(`Erreur HTTP ${res.status}`);
+    }
+  },
+};
