@@ -34,6 +34,9 @@ image::{minisiteBase}/images/screenshot-scanner.png[Scanner et ajout de média d
 
 Dans **Scanner / Saisie manuelle**, activez le bouton **Mode Magasin** lorsque vous êtes en librairie, chez un disquaire ou en brocante :
 
+.Mode Magasin / Disquaire : verdict instantané avec emplacement physique, prêt en cours et note
+image::{minisiteBase}/images/screenshot-shop-mode.png[Mode Magasin anti-doublon dans Katalog,width=100%]
+
 * Scannez ou saisissez un code-barres pour obtenir un verdict immédiat :
   * **Vert — Déjà dans ta bibliothèque** : rappelle votre emplacement physique, votre note et un éventuel prêt en cours.
   * **Violet — Dans ta wishlist !** : bouton en 1 clic **Je l'achète → Acquis**.
@@ -53,6 +56,9 @@ Dans l'onglet **Bibliothèque** :
 * **Vue Séries & tomes manquants** : basculez de `Grille` à `Séries` pour regrouper vos livres, BD et comics par série, suivre la complétion et cliquer sur un tome manquant (`#3 manquant`) ou `Suite #N ?` pour le rechercher en 1 clic.
 * **Tirage « Surprends-moi »** : cliquez sur **Surprends-moi** pour piocher un titre au hasard dans votre pile `À découvrir` ou vos `Favoris 4–5★` (filtrable par format) et le passer `En cours` en 1 clic.
 * **Ambiances Cross-Média & accords** : créez des collections transversales mêlant livres, BD, CD et vinyles (`+ Ambiance`), associez vos fiches et profitez des suggestions automatiques **À écouter en lisant / À lire en écoutant** basées sur votre propre collection.
+
+.Vue Séries : regroupement automatique, barre de complétion, tomes manquants et bouton Surprends-moi
+image::{minisiteBase}/images/screenshot-series.png[Vue Séries et détecteur de tomes manquants dans Katalog,width=100%]
 
 == Noter, commenter et mettre à jour une fiche
 
@@ -75,3 +81,6 @@ L'onglet **Wishlist** regroupe tous les titres que vous souhaitez acquérir :
 * Une fois le média acheté ou reçu, cliquez simplement sur **Acquis** : il est automatiquement déplacé dans votre bibliothèque et retiré de la wishlist.
 * L'icône corbeille permet de retirer un souhait de la liste.
 * Cliquez sur **Partager ma wishlist** pour activer un lien public **Anti-Spoiler** révocable (`/share/<token>`, sans connexion requise) : vos proches peuvent réserver un cadeau pour éviter les doublons, sans jamais vous révéler ce qui est réservé.
+
+.Page publique de Wishlist Anti-Spoiler (`/share/<token>`) : réservation par les proches sans gâcher la surprise
+image::{minisiteBase}/images/screenshot-public-wishlist.png[Wishlist publique Anti-Spoiler dans Katalog,width=100%]

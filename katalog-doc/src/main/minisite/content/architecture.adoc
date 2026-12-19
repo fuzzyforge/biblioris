@@ -22,8 +22,10 @@ Katalog is structured around three independent layers:
 * **Framework**: https://www.yupiik.io/fusion/[**Yupiik Fusion 1.3**] (embedded Apache Tomcat 11 HTTP server, compile-time CDI, JSON-B/JSON-P, lightweight JDBC persistence without heavy ORM).
 * **Database**: https://www.postgresql.org/[**PostgreSQL 16**], schema initialized automatically via `katalog-backend/src/main/resources/db/init.sql`:
   * `books`: shared media catalog (`type`: `BOOK`, `BD`, `COMICS`, `CD`, `VINYL`, `series`, `volume`, `source`, `isbn`, `cover_url`, `summary`, `tags`…). Schema columns are migrated automatically at startup (`ADD COLUMN IF NOT EXISTS`).
-  * `user_books`: per-user personal library (`user_id`, `status`: `TO_READ` / `READING` / `READ`, 1–5 rating, review, added timestamp).
-  * `wishlist`: per-user wishlist with one-click move to library.
+  * `user_books`: per-user personal library (`user_id`, `status`: `TO_READ` / `READING` / `READ`, 1–5 rating, review, physical `location`, `loaned_to`, `loaned_at`, added timestamp).
+  * `wishlist`: per-user wishlist with one-click move to library and guest gift reservations (`reserved_by`, `reserved_at` — never exposed to the owner).
+  * `user_shares`: revocable public tokens powering the Anti-Spoiler shared wishlist (`/share/<token>`).
+  * `collections` & `collection_items`: transversal cross-media mood collections per user.
 * **Memory footprint**: ~220–280 MB in production (`-Xmx224m -XX:+UseSerialGC`), ~2 seconds startup.
 
 == Multi-source enrichment with Apache Camel
