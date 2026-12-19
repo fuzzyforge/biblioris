@@ -1,0 +1,18 @@
+= Discover & Search
+
+Open the **Discover / Add** tab in **Search & Explore** mode to find and add new media without needing a barcode.
+
+.Multi-criteria progressive search: covers, badges, clickable tags, summaries, and 1-click add
+image::{minisiteBase}/images/screenshot-search.png[Multi-criteria search and browsing in Katalog,width=100%]
+
+== Live autocomplete & progressive results
+
+* **Live type-ahead suggestions**: as soon as you type 3 characters, an illustrated dropdown suggests matches (cover, title, author, year). Click any suggestion to open its full preview and add it in one click.
+* **Progressive per-source streaming**: pressing **Enter** or clicking **Search** queries **BnF SRU**, **Apple Books / iTunes**, **Google Books**, **Open Library**, **MusicBrainz**, and any configured custom sources in parallel. Results appear and deduplicate live as each source responds.
+
+== Filters & visual browsing
+
+* **Media type chips**: `All`, `Book`, `BD`, `Comics`, `CD`, `Vinyl` — clicking a type immediately refreshes the search.
+* **Language selector**: filter results in `French`, `English`, `Spanish`, `German`, `Italian`, `Portuguese`, or `Japanese` (automatically prioritizing French catalog sources and filtering out foreign editions).
+* **Advanced filters**: click **Filters** to narrow down by **Author / Artist**, **Year**, or **Genre / Tag** — or click one of the quick genre suggestions on the welcome panel.
+* **Clickable tags & preview modal**: click any tag pill on a card to explore that genre, click a card to read the full summary, or click **`+ Library`** (turns green `✓ Added` once in your collection) / **`♥ Wishlist`**.

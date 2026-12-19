@@ -1,0 +1,29 @@
+= Scanner, Shop Mode & Manual Entry
+
+In the **Discover / Add** tab, switch to **Scanner / Manual entry** to scan physical items or check barcodes on the go.
+
+.Scanner / Manual entry mode: camera scanning, barcode lookup, and manual creation
+image::{minisiteBase}/images/screenshot-scanner.png[Scanner and manual entry in Katalog,width=100%]
+
+== 1. Camera barcode scan (fastest)
+
+1. Select a media type (or keep **Auto** — ISBN `978*`/`979*` routes to books/BD/comics, EAN/UPC routes to CDs/vinyls).
+2. Tap **Camera** and grant camera permission.
+3. Point at the barcode on the back of your book, BD, comic, CD, or vinyl record.
+4. Katalog automatically enriches the card via Apache Camel (**BnF SRU → Open Library → Google Books** for books/BD; **MusicBrainz + Cover Art Archive → Discogs** for music; plus any custom sources).
+5. Click **Add to my library** or **Add to wishlist**.
+
+== 2. Shop / Record Store Mode (instant duplicate check)
+
+Toggle **Shop Mode** when browsing a bookstore, record shop, or flea market:
+
+.Shop / Record Store Mode: instant green verdict with shelf location, active loan, and rating
+image::{minisiteBase}/images/screenshot-shop-mode.png[Shop Mode duplicate check in Katalog,width=100%]
+
+* **Green — Already in your library**: reminds you of your physical shelf location, rating, and any active loan.
+* **Violet — In your wishlist!**: includes a 1-click **Buy → Move to library** button.
+* **Sky blue — Not in your collection yet**: shows whether another member on your Katalog instance already owns it, with 1-click add to Library or Wishlist.
+
+== 3. Manual barcode lookup & custom creation
+
+If a barcode is damaged or you have no camera handy, type the ISBN or EAN/UPC directly and click **Search**. For rare editions, indie vinyls, or fanzines not listed anywhere, click **Manual add** to fill in title, author/artist, publisher/label, type, year, series, and volume.

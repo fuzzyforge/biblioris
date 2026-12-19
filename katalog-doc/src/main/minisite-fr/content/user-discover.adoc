@@ -1,0 +1,18 @@
+= Découvrir & Rechercher
+
+Ouvrez l'onglet **Découvrir / Ajouter** sur le mode **Rechercher & Explorer** pour trouver et ajouter de nouveaux médias sans avoir besoin de code-barres.
+
+.Recherche multi-critères progressive : couvertures, badges, tags cliquables, résumés et ajout en 1 clic
+image::{minisiteBase}/images/screenshot-search.png[Recherche multi-critères et exploration dans Katalog,width=100%]
+
+== Auto-complétion en direct & affichage progressif
+
+* **Suggestions pendant la frappe** : dès 3 caractères saisis, un menu déroulant illustré propose les meilleures correspondances (couverture, titre, auteur, année). Cliquez sur une suggestion pour ouvrir immédiatement sa fiche d'aperçu.
+* **Résultats au fil de l'eau** : appuyer sur **Entrée** ou cliquer sur **Rechercher** interroge en parallèle **BnF SRU**, **Apple Books / iTunes**, **Google Books**, **Open Library**, **MusicBrainz** et vos sources personnalisées. Les résultats s'affichent et se dédupliquent en direct dès que chaque source répond.
+
+== Filtres & exploration visuelle
+
+* **Chips de type** : `Tous`, `Livre`, `BD`, `Comics`, `CD`, `Vinyle` — cliquer sur un type relance immédiatement la recherche.
+* **Sélecteur de langue** : filtrez en `Français`, `Anglais`, `Espagnol`, `Allemand`, `Italien`, `Portugais` ou `Japonais` (en priorisant les éditions VF officielles de la BnF et en filtrant les fiches dans d'autres langues).
+* **Filtres avancés** : cliquez sur **Filtres** pour affiner par **Auteur / Artiste**, **Année** ou **Genre / Tag** — ou cliquez directement sur une suggestion de genre.
+* **Tags cliquables & aperçu complet** : cliquez sur un tag pour explorer ce genre, sur une carte pour lire le résumé complet, ou sur **`+ Bibliothèque`** (passe en vert `✓ Ajouté` une fois dans votre collection) / **`♥ Wishlist`**.

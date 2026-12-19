@@ -1,86 +1,45 @@
-= Découvrir, Scanner, Trier, Noter & Wishlist
+= Bibliothèque, Séries & Ambiances
 
-== Ajouter un média
+L'onglet **Bibliothèque** rassemble toute votre collection multi-médias (livres, BD, comics, CD et vinyles).
 
-Ouvrez l'onglet **Découvrir / Ajouter**, qui propose deux modes complémentaires :
+== Filtrer, trier et localiser vos médias
 
-=== 1. Recherche multi-critères & exploration visuelle
+* **Barre de recherche temps réel** : filtre instantanément par titre, auteur/artiste, éditeur, emplacement physique, nom d'emprunteur ou code-barres.
+* **Filtres par type & statut** : `Tous`, `Livre`, `BD`, `Comics`, `CD`, `Vinyle` et `À découvrir`, `En cours`, `Terminé`.
+* **Emplacements & prêts** : filtrez par étagère physique (`📍 Salon · Étagère BD`) ou cliquez sur **`Prêtés (N)`** pour voir tous vos exemplaires prêtés.
+* **Tri** : par date d'ajout récente, titre A→Z, auteur A→Z ou mieux notés.
 
-Restez sur **Rechercher & Explorer** (mode par défaut) :
+== Vue Séries & détecteur de tomes manquants
 
-.Recherche multi-critères et exploration visuelle : couvertures, badges, tags cliquables, résumés et ajout en 1 clic
-image::{minisiteBase}/images/screenshot-search.png[Recherche multi-critères et exploration dans Katalog,width=100%]
-
-* Saisissez un **titre, une série ou un artiste** dans la barre principale — des **suggestions d'auto-complétion** apparaissent en direct dès 3 caractères, et la recherche complète affiche les résultats au fil de l'eau dès que chaque source répond.
-* Filtrez par **type de média** (`Tous`, `Livre`, `BD`, `Comics`, `CD`, `Vinyle`) et par **langue** (`Français`, `Anglais`, `Espagnol`, `Allemand`, `Italien`, `Portugais`, `Japonais`) — les résultats se mettent à jour dynamiquement.
-* Dépliez **Filtres** pour affiner par **Auteur / Artiste**, **Année** ou **Genre / Tag** — ou cliquez directement sur une suggestion de genre pour explorer immédiatement.
-* Parcourez les résultats présentés en cartes visuelles (couverture, badges type & source, tags cliquables, extrait de résumé).
-* Cliquez sur une carte pour lire le **résumé complet** dans un aperçu détaillé, cliquez sur un **tag** pour rebondir sur ce genre, ou cliquez sur **+ Bibliothèque** / **♥ Wishlist** pour l'ajouter en un clic (les médias déjà présents affichent un badge vert `Ajouté`).
-
-=== 2. Par scan caméra (le plus rapide pour un exemplaire physique)
-
-Basculez sur **Scanner / Saisie manuelle** :
-
-.Mode Scanner / Saisie manuelle : scan caméra, recherche par code-barres et création manuelle
-image::{minisiteBase}/images/screenshot-scanner.png[Scanner et ajout de média dans Katalog,width=100%]
-
-1. Choisissez le type de média (ou laissez **Automatique**).
-2. Touchez **Démarrer la caméra** et autorisez l'accès à l'appareil photo.
-3. Visez le code-barres au dos du livre, de la BD, du comics, du CD ou du vinyle.
-4. Katalog interroge automatiquement plusieurs bases (BnF, Open Library, Google Books pour les livres/BD ; MusicBrainz et Discogs pour les CD/vinyles) et affiche la fiche pré-remplie.
-5. Cliquez sur **Ajouter à ma bibliothèque** ou **Ajouter à la wishlist**.
-
-=== 3. Mode Magasin / Disquaire (anti-doublon instantané)
-
-Dans **Scanner / Saisie manuelle**, activez le bouton **Mode Magasin** lorsque vous êtes en librairie, chez un disquaire ou en brocante :
-
-.Mode Magasin / Disquaire : verdict instantané avec emplacement physique, prêt en cours et note
-image::{minisiteBase}/images/screenshot-shop-mode.png[Mode Magasin anti-doublon dans Katalog,width=100%]
-
-* Scannez ou saisissez un code-barres pour obtenir un verdict immédiat :
-  * **Vert — Déjà dans ta bibliothèque** : rappelle votre emplacement physique, votre note et un éventuel prêt en cours.
-  * **Violet — Dans ta wishlist !** : bouton en 1 clic **Je l'achète → Acquis**.
-  * **Bleu — Pas encore dans ta collection** : indique si un autre membre de votre instance le possède déjà, avec ajout rapide à la bibliothèque ou à la wishlist.
-
-=== 4. Par saisie du code-barres ou création manuelle
-
-Si le code-barres est abîmé ou sans caméra, tapez directement l'ISBN (10 ou 13 chiffres) ou l'EAN/UPC dans le champ de recherche puis cliquez sur **Rechercher**. Pour une édition rare, un fanzine, un vinyle indépendant ou un tirage de tête introuvable dans les bases publiques, utilisez le formulaire **Ajout manuel** (titre, auteur/artiste, type, éditeur/label, série, tome, année).
-
-== Explorer et filtrer sa bibliothèque
-
-Dans l'onglet **Bibliothèque** :
-
-* **Barre de recherche** : filtre en temps réel par titre, auteur/artiste, éditeur, emplacement physique, emprunteur ou code-barres.
-* **Filtres par type** : `Tous`, `Livre`, `BD`, `Comics`, `CD`, `Vinyle`.
-* **Filtres par statut & prêt** : `Tous statuts`, `À découvrir`, `En cours`, `Terminé`, plus un filtre `Prêtés (N)` et un sélecteur **Emplacement**.
-* **Vue Séries & tomes manquants** : basculez de `Grille` à `Séries` pour regrouper vos livres, BD et comics par série, suivre la complétion et cliquer sur un tome manquant (`#3 manquant`) ou `Suite #N ?` pour le rechercher en 1 clic.
-* **Tirage « Surprends-moi »** : cliquez sur **Surprends-moi** pour piocher un titre au hasard dans votre pile `À découvrir` ou vos `Favoris 4–5★` (filtrable par format) et le passer `En cours` en 1 clic.
-* **Ambiances Cross-Média & accords** : créez des collections transversales mêlant livres, BD, CD et vinyles (`+ Ambiance`), associez vos fiches et profitez des suggestions automatiques **À écouter en lisant / À lire en écoutant** basées sur votre propre collection.
+Basculez de **Grille** à **Séries** pour regrouper automatiquement vos livres, BD et comics par série :
 
 .Vue Séries : regroupement automatique, barre de complétion, tomes manquants et bouton Surprends-moi
 image::{minisiteBase}/images/screenshot-series.png[Vue Séries et détecteur de tomes manquants dans Katalog,width=100%]
 
-== Noter, commenter et mettre à jour une fiche
+* Suivez votre progression (`2/3 · 1 manquant` ou `1 → 5 complet`).
+* Cliquez sur une pastille ambre en pointillés **`#N manquant`** (ou **`Suite #N ?`**) pour ouvrir directement la recherche pré-remplie sur le tome manquant.
+
+== « Surprends-moi » (Ce soir, je découvre…)
+
+Cliquez sur **Surprends-moi** dans la barre d'outils pour sortir de l'indécision devant votre pile à lire/écouter :
+
+* Filtrez par sélection (`À découvrir`, `Favoris 4–5★`, `Toute ma biblio`) et par format.
+* Relancez le tirage autant de fois que voulu, ouvrez la fiche ou cliquez sur **C'est parti (En cours)** en 1 clic.
+
+== Ambiances Cross-Média & accords Livre ↔ Vinyle
+
+* **Ambiances transversales** : cliquez sur **`+ Ambiance`** pour créer des collections mixtes mêlant livres, BD, CD et vinyles (ex. *Soirée Doom & Sci-Fi*) et filtrer votre bibliothèque.
+* **Accords automatiques** : ouvrez n'importe quelle fiche pour découvrir des CD/vinyles de *votre propre collection* à écouter en lisant ce titre — et inversement !
+
+== Fiche détaillée : note, avis, emplacement & prêts
 
 Cliquez sur n'importe quelle couverture de votre bibliothèque pour ouvrir sa fiche détaillée :
 
-.Fiche détaillée d'un média avec statut, note sur 5 et avis personnel
+.Fiche détaillée d'un média avec statut, note sur 5, tags, résumé, emplacement et suivi de prêt
 image::{minisiteBase}/images/screenshot-detail.png[Fiche détaillée d'un média dans Katalog,width=100%]
 
-* Consultez les **tags / genres** et le **résumé** du média (lorsqu'ils sont renseignés).
-* Changez le **statut** (`À découvrir`, `En cours`, `Terminé`).
-* Attribuez une **note de 1 à 5 étoiles**.
-* Renseignez un **emplacement physique** (avec autocomplétion sur vos étagères existantes) et suivez un **prêt en cours** (nom de la personne, badge avec nombre de jours, retour en 1 clic).
-* Rédigez un **avis / commentaire** personnel.
-* Cliquez sur **Enregistrer** (ou **Retirer de ma bibliothèque** si vous avez prêté/vendu l'exemplaire).
-
-== Gérer sa Wishlist
-
-L'onglet **Wishlist** regroupe tous les titres que vous souhaitez acquérir :
-
-* Une fois le média acheté ou reçu, cliquez simplement sur **Acquis** : il est automatiquement déplacé dans votre bibliothèque et retiré de la wishlist.
-* L'icône corbeille permet de retirer un souhait de la liste.
-* Cliquez sur **Partager ma wishlist** pour activer un lien public **Anti-Spoiler** révocable (`/share/<token>`, sans connexion requise) : vos proches peuvent réserver un cadeau pour éviter les doublons, sans jamais vous révéler ce qui est réservé.
-
-.Page publique de Wishlist Anti-Spoiler (`/share/<token>`) : réservation par les proches sans gâcher la surprise
-image::{minisiteBase}/images/screenshot-public-wishlist.png[Wishlist publique Anti-Spoiler dans Katalog,width=100%]
+* Consultez les **tags** et le **résumé** enrichis.
+* Modifiez le **statut**, la **note sur 5 étoiles**, la **série / tome** et votre **avis** personnel.
+* Renseignez un **emplacement physique** (avec autocomplétion sur vos étagères existantes).
+* Suivez un **prêt en cours** (nom de l'emprunteur, badge sur la couverture avec nombre de jours, alerte corail dès 30 jours et retour en 1 clic).
+* Associez le média à une ou plusieurs **Ambiances**, ou retirez-le de votre bibliothèque.

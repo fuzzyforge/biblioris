@@ -57,11 +57,20 @@
                         <minisite-menu-1-title>User Guide</minisite-menu-1-title>
                         <minisite-menu-1-icon>fas fa-book-open</minisite-menu-1-icon>
                         <minisite-menu-1-1>/user-install-login.html</minisite-menu-1-1>
-                        <minisite-menu-1-1-title>Install &amp; Sign In</minisite-menu-1-1-title>
+                        <minisite-menu-1-1-title>Install &amp; Profile</minisite-menu-1-1-title>
                         <minisite-menu-1-1-icon>fas fa-mobile-alt</minisite-menu-1-1-icon>
                         <minisite-menu-1-2>/user-library.html</minisite-menu-1-2>
-                        <minisite-menu-1-2-title>Scan, Library &amp; Wishlist</minisite-menu-1-2-title>
-                        <minisite-menu-1-2-icon>fas fa-barcode</minisite-menu-1-2-icon>
+                        <minisite-menu-1-2-title>Library, Series &amp; Moods</minisite-menu-1-2-title>
+                        <minisite-menu-1-2-icon>fas fa-layer-group</minisite-menu-1-2-icon>
+                        <minisite-menu-1-3>/user-discover.html</minisite-menu-1-3>
+                        <minisite-menu-1-3-title>Discover &amp; Search</minisite-menu-1-3-title>
+                        <minisite-menu-1-3-icon>fas fa-search</minisite-menu-1-3-icon>
+                        <minisite-menu-1-4>/user-scanner.html</minisite-menu-1-4>
+                        <minisite-menu-1-4-title>Scanner &amp; Shop Mode</minisite-menu-1-4-title>
+                        <minisite-menu-1-4-icon>fas fa-barcode</minisite-menu-1-4-icon>
+                        <minisite-menu-1-5>/user-wishlist.html</minisite-menu-1-5>
+                        <minisite-menu-1-5-title>Wishlist &amp; Sharing</minisite-menu-1-5-title>
+                        <minisite-menu-1-5-icon>fas fa-gift</minisite-menu-1-5-icon>
 
                         <minisite-menu-2>/developer-guide.html</minisite-menu-2>
                         <minisite-menu-2-title>Technical Guide</minisite-menu-2-title>
@@ -113,11 +122,20 @@
                                 <minisite-menu-1-title>Guide Utilisateur</minisite-menu-1-title>
                                 <minisite-menu-1-icon>fas fa-book-open</minisite-menu-1-icon>
                                 <minisite-menu-1-1>/user-install-login.html</minisite-menu-1-1>
-                                <minisite-menu-1-1-title>Installation &amp; Connexion</minisite-menu-1-1-title>
+                                <minisite-menu-1-1-title>Installation &amp; Profil</minisite-menu-1-1-title>
                                 <minisite-menu-1-1-icon>fas fa-mobile-alt</minisite-menu-1-1-icon>
                                 <minisite-menu-1-2>/user-library.html</minisite-menu-1-2>
-                                <minisite-menu-1-2-title>Scanner, Bibliothèque &amp; Wishlist</minisite-menu-1-2-title>
-                                <minisite-menu-1-2-icon>fas fa-barcode</minisite-menu-1-2-icon>
+                                <minisite-menu-1-2-title>Bibliothèque, Séries &amp; Ambiances</minisite-menu-1-2-title>
+                                <minisite-menu-1-2-icon>fas fa-layer-group</minisite-menu-1-2-icon>
+                                <minisite-menu-1-3>/user-discover.html</minisite-menu-1-3>
+                                <minisite-menu-1-3-title>Découvrir &amp; Rechercher</minisite-menu-1-3-title>
+                                <minisite-menu-1-3-icon>fas fa-search</minisite-menu-1-3-icon>
+                                <minisite-menu-1-4>/user-scanner.html</minisite-menu-1-4>
+                                <minisite-menu-1-4-title>Scanner &amp; Mode Magasin</minisite-menu-1-4-title>
+                                <minisite-menu-1-4-icon>fas fa-barcode</minisite-menu-1-4-icon>
+                                <minisite-menu-1-5>/user-wishlist.html</minisite-menu-1-5>
+                                <minisite-menu-1-5-title>Wishlist &amp; Partage</minisite-menu-1-5-title>
+                                <minisite-menu-1-5-icon>fas fa-gift</minisite-menu-1-5-icon>
 
                                 <minisite-menu-2>/developer-guide.html</minisite-menu-2>
                                 <minisite-menu-2-title>Documentation Technique</minisite-menu-2-title>

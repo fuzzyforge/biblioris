@@ -1,7 +1,7 @@
 = User Guide
 :minisite-index: 100
 :minisite-index-title: User Guide
-:minisite-index-description: Install the PWA on mobile, sign in with biometrics (Passkey), scan barcodes, and manage your library (books, BD, comics, CDs, vinyls).
+:minisite-index-description: Install the PWA on mobile, sign in with Passkeys, discover media, scan barcodes in Shop Mode, organize your library, and share your Anti-Spoiler wishlist.
 :minisite-index-icon: book-open
 
 Welcome to **Katalog**, your personal multi-media library manager (**books, graphic novels / BD, comics, CDs, and vinyl records**).
@@ -9,14 +9,10 @@ Welcome to **Katalog**, your personal multi-media library manager (**books, grap
 .Katalog main library view
 image::{minisiteBase}/images/screenshot-library.png[Katalog main library view,width=100%]
 
-== What can you do with Katalog?
+== Browse the guide by app menu
 
-* **Scan your media in 2 seconds** using your phone's camera: title, author/artist, cover art, publisher/label, and volume are filled in automatically.
-* **Track your reading and listening**: status (`To discover`, `In progress`, `Finished`), 5-star rating, and personal review.
-* **Manage your wishlist**: save titles you want to acquire and move them to your library in one click once purchased.
-* **Sign in without a password**: use your fingerprint or Face ID (https://webauthn.io/[**Passkey**]) to access your library in a single tap.
-
-== Browse the guide
-
-* xref:user-install-login.adoc[Install the app, Sign In & Preferences] — Add Katalog to your home screen (Android / iOS), enable biometrics, and customize the display.
-* xref:user-library.adoc[Scan, Filter, Rate & Wishlist] — Use the camera scanner, add custom items manually, filter your collection, and manage your wishlist.
+* xref:user-install-login.adoc[Install, Sign In & Profile] — Add Katalog to your home screen (Android / iOS), sign in with Passkeys, customize preferences, and view active data sources.
+* xref:user-library.adoc[Library, Series & Moods] — Filter and sort your collection, track shelf locations and loans, detect missing series volumes, spin **Surprise Me**, and build cross-media moods & Book+Vinyl pairings.
+* xref:user-discover.adoc[Discover & Search] — Progressive multi-criteria search with live autocomplete, language/type/genre filters, clickable tags, and 1-click add.
+* xref:user-scanner.adoc[Scanner, Shop Mode & Manual] — Scan barcodes with your camera, use **Shop / Record Store Mode** for instant duplicate checks, or create rare editions manually.
+* xref:user-wishlist.adoc[Wishlist & Anti-Spoiler Share] — Track wanted items, mark them acquired in 1 click, and share a revocable **Anti-Spoiler** gift link with family and friends.

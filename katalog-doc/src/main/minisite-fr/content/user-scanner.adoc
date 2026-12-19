@@ -1,0 +1,29 @@
+= Scanner, Mode Magasin & Manuel
+
+Dans l'onglet **Découvrir / Ajouter**, basculez sur **Scanner / Saisie manuelle** pour scanner vos exemplaires physiques ou vérifier un code-barres en magasin.
+
+.Mode Scanner / Saisie manuelle : scan caméra, recherche par code-barres et création manuelle
+image::{minisiteBase}/images/screenshot-scanner.png[Scanner et ajout de média dans Katalog,width=100%]
+
+== 1. Scan caméra (le plus rapide)
+
+1. Choisissez un type de média (ou laissez **Auto** — les ISBN `978*`/`979*` partent vers les sources livres/BD, les EAN/UPC vers la musique).
+2. Touchez **Caméra** et autorisez l'accès à l'appareil photo.
+3. Visez le code-barres au dos du livre, de la BD, du comics, du CD ou du vinyle.
+4. Katalog enrichit automatiquement la fiche via Apache Camel (**BnF SRU → Open Library → Google Books** pour les livres/BD ; **MusicBrainz + Cover Art Archive → Discogs** pour la musique ; plus vos sources personnalisées).
+5. Cliquez sur **Ajouter à ma bibliothèque** ou **Ajouter à la wishlist**.
+
+== 2. Mode Magasin / Disquaire (anti-doublon instantané)
+
+Activez le bouton **Mode Magasin** lorsque vous êtes en librairie, chez un disquaire ou en brocante :
+
+.Mode Magasin / Disquaire : verdict instantané avec emplacement physique, prêt en cours et note
+image::{minisiteBase}/images/screenshot-shop-mode.png[Mode Magasin anti-doublon dans Katalog,width=100%]
+
+* **Vert — Déjà dans ta bibliothèque** : rappelle votre emplacement physique, votre note et un éventuel prêt en cours.
+* **Violet — Dans ta wishlist !** : bouton en 1 clic **Je l'achète → Acquis**.
+* **Bleu — Pas encore dans ta collection** : indique si un autre membre de votre instance le possède déjà, avec ajout rapide à la bibliothèque ou à la wishlist.
+
+== 3. Saisie du code-barres & création manuelle
+
+Si un code-barres est abîmé ou sans caméra, tapez directement l'ISBN ou l'EAN/UPC puis cliquez sur **Rechercher**. Pour une édition rare, un fanzine ou un vinyle indépendant introuvable, cliquez sur **Ajout manuel** (titre, auteur/artiste, éditeur/label, type, année, série, tome).

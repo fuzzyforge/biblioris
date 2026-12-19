@@ -1,86 +1,45 @@
-= Discover, Scan, Filter, Rate & Wishlist
+= Library, Series & Moods
 
-== Add a media item
+The **Library** tab is your personal multi-media shelf for books, BD, comics, CDs, and vinyl records.
 
-Open the **Discover / Add** tab, which offers two modes:
+== Filter, sort, and locate your items
 
-=== 1. Multi-criteria Search & Visual Browsing
+* **Real-time search bar**: filters instantly by title, author/artist, publisher, physical shelf location, borrower name, or barcode.
+* **Type & status filters**: `All`, `Book`, `BD`, `Comics`, `CD`, `Vinyl`, and `To discover`, `In progress`, `Finished`.
+* **Location & loan filters**: filter by physical shelf (`📍 Living room · Shelf 2`) or click **`Loaned (N)`** to see every item currently lent out.
+* **Sorting**: sort by most recent, title A→Z, author A→Z, or highest rated.
 
-Switch to **Search & Explore** (default mode):
+== Series view & missing-volume detector
 
-.Multi-criteria search & visual browsing: covers, badges, clickable tags, summaries, and 1-click add
-image::{minisiteBase}/images/screenshot-search.png[Multi-criteria search and browsing in Katalog,width=100%]
-
-* Enter a **title, series, or artist** in the main search bar — live **autocomplete suggestions** appear as you type (from 3 characters), and full search streams results progressively as each source responds.
-* Filter by **media type** (`All`, `Book`, `BD`, `Comics`, `CD`, `Vinyl`) and **language** (`French`, `English`, `Spanish`, `German`, `Italian`, `Portuguese`, `Japanese`) — results update automatically.
-* Open **Filters** to narrow down by **Author / Artist**, **Year**, or **Genre / Tag** — or click one of the quick genre pills to start browsing immediately.
-* Browse the visual result cards (cover art, type & source badges, clickable genre tags, summary excerpt).
-* Click any card to read the **full summary** in a preview modal, click any **tag** to explore that genre, or click **+ Library** / **♥ Wishlist** to add it in one click (items already in your collection display a green `Added` badge).
-
-=== 2. Camera barcode scan (fastest for physical items)
-
-Switch to **Scanner / Manual entry**:
-
-.Scanner / Manual entry mode: camera scanning, barcode lookup, and manual creation
-image::{minisiteBase}/images/screenshot-scanner.png[Scanner and manual entry in Katalog,width=100%]
-
-1. Select a media type (or keep **Auto**).
-2. Tap **Camera** and grant camera permission.
-3. Point at the barcode on the back of your book, BD, comic, CD, or vinyl record.
-4. Katalog automatically queries multiple public databases (https://www.bnf.fr/fr/api-et-jeux-de-donnees[BnF], https://openlibrary.org/developers/api[Open Library], https://developers.google.com/books[Google Books] for books/BD; https://musicbrainz.org/doc/MusicBrainz_API[MusicBrainz] and https://www.discogs.com/developers[Discogs] for CDs/vinyls) and displays the pre-filled card.
-5. Click **Add to my library** or **Add to wishlist**.
-
-=== 3. Shop / Record Store Mode (instant duplicate check)
-
-In **Scanner / Manual entry**, enable the **Shop Mode** button when browsing a bookstore, record shop, or flea market:
-
-.Shop / Record Store Mode: instant green verdict with shelf location, active loan, and rating
-image::{minisiteBase}/images/screenshot-shop-mode.png[Shop Mode duplicate check in Katalog,width=100%]
-
-* Scan or type any barcode to get an instant color-coded verdict:
-  * **Green — Already in your library**: displays your shelf location, rating, and active loan if any.
-  * **Violet — In your wishlist!**: includes a 1-click **Buy → Move to library** button.
-  * **Sky blue — Not in your collection yet**: shows whether another member of your Katalog instance already owns it, with 1-click add to Library or Wishlist.
-
-=== 4. Manual barcode lookup & custom creation
-
-If the barcode is damaged or you don't have a camera handy, type the ISBN (10 or 13 digits) or EAN/UPC directly in the search field and click **Search**. For rare editions, indie vinyls, or items not listed in public databases, use the **Manual add** form (title, author/artist, type, publisher/label, series, volume, year).
-
-== Browse and filter your library
-
-In the **Library** tab:
-
-* **Search bar**: filters in real time by title, author/artist, publisher, shelf location, borrower name, or barcode.
-* **Type filters**: `All`, `Book`, `BD`, `Comics`, `CD`, `Vinyl`.
-* **Status & loan filters**: `All statuses`, `To discover`, `In progress`, `Finished`, plus a dedicated `Loaned (N)` filter and a **Location** selector.
-* **Series view & missing volumes**: switch from `Grid` to `Series` to group books, BD, and comics by series, track completion, and click any highlighted missing volume (`#3 missing`) or `Next #N?` pill to search and add it in one click.
-* **Surprise Me picker**: click **Surprise Me** to randomly draw an item from your `To discover` backlog or `4–5★ favorites` (filterable by media type) and mark it `In progress` in one click.
-* **Cross-media collections & pairings**: create transversal mood collections mixing books, BD, CDs, and vinyls (`+ Mood`), assign items in their detail modal, and browse automatic **Book ↔ Music** pairing suggestions from your own collection.
+Switch from **Grid** to **Series** to automatically group your books, BD, and comics by series:
 
 .Series view: automatic grouping, completion bar, highlighted missing volumes, and Surprise Me picker
 image::{minisiteBase}/images/screenshot-series.png[Series completion and missing volume detector in Katalog,width=100%]
 
-== Rate, review, and update an item
+* Track your completion progress (`2/3 · 1 missing` or `1 → 5 complete`).
+* Click any dashed amber **`#N missing`** pill (or **`Next #N?`**) to jump straight to Search pre-filled with the missing volume.
+
+== Surprise Me (« Tonight, I'll discover… »)
+
+Click **Surprise Me** in the library toolbar to break decision paralysis on your backlog:
+
+* Filter by pool (`To discover`, `4–5★ favorites`, or `Entire library`) and format.
+* Re-roll as many times as you like, open the item's detail modal, or click **Let's go (In progress)** in one tap.
+
+== Cross-media moods & Book ↔ Vinyl pairings
+
+* **Mood collections**: click **`+ Mood`** in the toolbar to create transversal collections mixing books, BD, CDs, and vinyls (e.g. *Doom & Sci-Fi Night*) and filter your shelf by mood.
+* **Automatic pairings**: open any item's detail modal to discover matching CDs/vinyls from *your own collection* to listen to while reading — and vice versa!
+
+== Detail modal: rate, review, shelf location & loans
 
 Click any cover in your library to open its detail modal:
 
-.Media detail modal with status, 5-star rating, and personal review
+.Media detail modal with status, 5-star rating, tags, summary, location, and loan tracking
 image::{minisiteBase}/images/screenshot-detail.png[Media detail modal in Katalog,width=100%]
 
-* View the item's **genre tags** and **summary** (when enriched from catalog search).
-* Update the **status** (`To discover`, `In progress`, `Finished`).
-* Assign a **1 to 5 star rating**.
-* Set a **physical shelf location** (with autocomplete from your existing locations) and track an active **loan** (borrower name, elapsed days badge, 1-click return).
-* Write a personal **review / notes**.
-* Click **Save** (or remove the item from your library).
-
-== Manage your Wishlist
-
-The **Wishlist** tab lists everything you plan to acquire:
-
-* Once you buy or receive an item, click **Acquired** to move it straight into your library and remove it from the wishlist in one click.
-* Click the trash icon to remove an item from the wishlist.
-* Click **Share my wishlist** to generate a revocable public **Anti-Spoiler** link (`/share/<token>`, no account required): friends and family can reserve gifts to prevent duplicates, while reservations stay completely hidden from you.
-
-.Public Anti-Spoiler wishlist page (`/share/<token>`): guests can reserve gifts without spoiling the owner
-image::{minisiteBase}/images/screenshot-public-wishlist.png[Public Anti-Spoiler wishlist in Katalog,width=100%]
+* View enriched **tags** and **summary**.
+* Update **status**, **1–5 star rating**, **series / volume**, and personal **review**.
+* Set a **physical shelf location** (with autocomplete from your existing shelves).
+* Track an active **loan** (borrower name, elapsed days badge on the cover, 30-day overdue alert, and 1-click return).
+* Assign the item to one or more **Mood collections**, or remove it from your library.

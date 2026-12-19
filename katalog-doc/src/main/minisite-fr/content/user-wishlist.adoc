@@ -1,0 +1,20 @@
+= Wishlist & Partage Anti-Spoiler
+
+L'onglet **Wishlist** regroupe tous les livres, BD, comics, CD et vinyles que vous souhaitez acquérir.
+
+== Gérer sa Wishlist
+
+* Ajoutez vos envies depuis **Découvrir & Rechercher**, le **Scanner** ou le **Mode Magasin**.
+* Une fois le média acheté ou reçu, cliquez sur **Acquis** : il est déplacé dans votre bibliothèque et retiré de la wishlist en 1 clic.
+* L'icône corbeille permet de retirer un souhait de la liste.
+
+== Partage de Wishlist « Anti-Spoiler » (`/share/<token>`)
+
+Pour Noël, un anniversaire ou une occasion spéciale, cliquez sur **Partager ma wishlist** afin de générer un lien public révocable, accessible **sans aucun compte** pour vos proches :
+
+.Page publique de Wishlist Anti-Spoiler (`/share/<token>`) : réservation par les proches sans gâcher la surprise
+image::{minisiteBase}/images/screenshot-public-wishlist.png[Wishlist publique Anti-Spoiler dans Katalog,width=100%]
+
+* **Zéro doublon pour vos proches** : toute personne ayant le lien peut indiquer son prénom (optionnel) et cliquer sur **Je m'en occupe** — les autres invités voient immédiatement `✓ Réservé`.
+* **Garantie 100 % Anti-Spoiler** : les réservations ne sont **jamais affichées** sur votre propre vue Wishlist, la surprise reste totale.
+* **Révocable à tout moment** : rouvrez **Partager ma wishlist** pour copier le lien, prévisualiser la vue invités ou révoquer le lien en 1 clic.

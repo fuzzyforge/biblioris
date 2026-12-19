@@ -1,0 +1,20 @@
+= Wishlist & Anti-Spoiler Share
+
+The **Wishlist** tab gathers every book, BD, comic, CD, and vinyl you plan to acquire.
+
+== Manage your Wishlist
+
+* Add items from **Discover / Search**, the **Barcode Scanner**, or **Shop Mode**.
+* Once you buy or receive an item, click **Acquired** to move it straight into your library and remove it from your wishlist in one click.
+* Click the trash icon to remove an item from your wishlist.
+
+== Anti-Spoiler shareable Wishlist (`/share/<token>`)
+
+Planning for a birthday or holidays? Click **Share my wishlist** to generate a revocable public link that requires **no account** for your friends and family:
+
+.Public Anti-Spoiler wishlist page (`/share/<token>`): guests can reserve gifts without spoiling the owner
+image::{minisiteBase}/images/screenshot-public-wishlist.png[Public Anti-Spoiler wishlist in Katalog,width=100%]
+
+* **Zero duplicates for guests**: anyone with the link can enter their name (optional) and click **I'll take care of this** — other guests immediately see `✓ Reserved` so nobody buys the same gift twice.
+* **100 % Anti-Spoiler guarantee**: reservations are **never shown** on your private Wishlist view, keeping the surprise intact.
+* **Revocable anytime**: open **Share my wishlist** again to copy the link, preview the guest view, or revoke the public link in one click.
