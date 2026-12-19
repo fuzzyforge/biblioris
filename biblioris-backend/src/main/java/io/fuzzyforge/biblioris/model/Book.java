@@ -11,5 +11,8 @@ public record Book(
         String publisher,
         String coverUrl,
         String type,
-        int publicationYear
+        int publicationYear,
+        String series,
+        String volume,
+        String source
 ) {}

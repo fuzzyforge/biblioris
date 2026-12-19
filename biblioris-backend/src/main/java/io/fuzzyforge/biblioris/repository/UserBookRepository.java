@@ -20,9 +20,11 @@ public class UserBookRepository {
         this.txMgr = txMgr;
     }
 
-    public List<UserBookEntity> findAll() {
+    public List<UserBookEntity> findAllByUserId(final String userId) {
         return txMgr.read(connection ->
-                database.findAll(connection, UserBookEntity.class));
+                database.query(connection, UserBookEntity.class,
+                        "SELECT * FROM user_books WHERE user_id = ?",
+                        b -> b.bind(userId)));
     }
 
     public Optional<UserBookEntity> findById(final String id) {
@@ -33,11 +35,11 @@ public class UserBookRepository {
                         .stream().findFirst());
     }
 
-    public Optional<UserBookEntity> findByBookId(final String bookId) {
+    public Optional<UserBookEntity> findByUserIdAndBookId(final String userId, final String bookId) {
         return txMgr.read(connection ->
                 database.query(connection, UserBookEntity.class,
-                                "SELECT * FROM user_books WHERE book_id = ?",
-                                b -> b.bind(bookId))
+                                "SELECT * FROM user_books WHERE user_id = ? AND book_id = ?",
+                                b -> b.bind(userId).bind(bookId))
                         .stream().findFirst());
     }
 

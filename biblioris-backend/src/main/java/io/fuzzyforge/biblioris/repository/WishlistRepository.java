@@ -24,16 +24,18 @@ public class WishlistRepository {
         this.queries = ofNullable(database).map(Queries::new).orElse(null);
     }
 
-    public List<WishlistEntity> findAll() {
-        return txMgr.read(connection ->
-                database.findAll(connection, WishlistEntity.class));
-    }
-
-    public Optional<WishlistEntity> findByBookId(final String bookId) {
+    public List<WishlistEntity> findAllByUserId(final String userId) {
         return txMgr.read(connection ->
                 database.query(connection, WishlistEntity.class,
-                                "SELECT * FROM wishlist WHERE book_id = ?",
-                                b -> b.bind(bookId))
+                        "SELECT * FROM wishlist WHERE user_id = ?",
+                        b -> b.bind(userId)));
+    }
+
+    public Optional<WishlistEntity> findByUserIdAndBookId(final String userId, final String bookId) {
+        return txMgr.read(connection ->
+                database.query(connection, WishlistEntity.class,
+                                "SELECT * FROM wishlist WHERE user_id = ? AND book_id = ?",
+                                b -> b.bind(userId).bind(bookId))
                         .stream().findFirst());
     }
 
@@ -42,16 +44,16 @@ public class WishlistRepository {
                 database.insert(connection, item));
     }
 
-    public void delete(final String id) {
+    public void delete(final String userId, final String id) {
         txMgr.write(connection -> {
-            database.execute(connection, queries.deleteById(), b -> b.bind(id));
+            database.execute(connection, queries.deleteByUserAndId(), b -> b.bind(userId).bind(id));
             return null;
         });
     }
 
-    private record Queries(String deleteById) {
+    private record Queries(String deleteByUserAndId) {
         private Queries(final ContextLessDatabase database) {
-            this("DELETE FROM " + database.entity(WishlistEntity.class).getTable() + " WHERE id = ?");
+            this("DELETE FROM " + database.entity(WishlistEntity.class).getTable() + " WHERE user_id = ? AND id = ?");
         }
     }
 }

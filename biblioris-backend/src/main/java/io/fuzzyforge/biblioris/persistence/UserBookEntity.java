@@ -13,6 +13,7 @@ import java.util.UUID;
 @JsonModel
 public record UserBookEntity(
         @Id String id,
+        @Column(name = "user_id") String userId,
         @Column(name = "book_id") String bookId,
         @Column(name = "status") String status,
         @Column(name = "rating") Integer rating,
@@ -24,6 +25,7 @@ public record UserBookEntity(
         return id() == null
                 ? new UserBookEntity(
                 UUID.randomUUID().toString(),
+                userId != null && !userId.isBlank() ? userId : "local",
                 bookId, status, rating, review,
                 addedAt != null ? addedAt : LocalDateTime.now())
                 : this;

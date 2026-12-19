@@ -4,6 +4,7 @@ import io.fuzzyforge.biblioris.model.WishlistItem;
 import io.fuzzyforge.biblioris.persistence.WishlistEntity;
 import io.fuzzyforge.biblioris.repository.BookRepository;
 import io.fuzzyforge.biblioris.repository.WishlistRepository;
+import io.fuzzyforge.biblioris.security.OidcAuthService;
 import io.yupiik.fusion.framework.api.scope.ApplicationScoped;
 import io.yupiik.fusion.framework.build.api.http.HttpMatcher;
 import io.yupiik.fusion.http.server.api.Request;
@@ -21,18 +22,25 @@ public class WishlistEndpoint {
     private final JsonMapper jsonMapper;
     private final WishlistRepository wishlistRepository;
     private final BookRepository bookRepository;
+    private final OidcAuthService authService;
 
     public WishlistEndpoint(final JsonMapper jsonMapper,
                             final WishlistRepository wishlistRepository,
-                            final BookRepository bookRepository) {
+                            final BookRepository bookRepository,
+                            final OidcAuthService authService) {
         this.jsonMapper = jsonMapper;
         this.wishlistRepository = wishlistRepository;
         this.bookRepository = bookRepository;
+        this.authService = authService;
     }
 
     @HttpMatcher(methods = "GET", path = "/api/wishlist", pathMatching = HttpMatcher.PathMatching.EXACT)
     public Response findAll(final Request request) {
-        final var items = wishlistRepository.findAll()
+        final var userIdOpt = authService.resolveUserId(request);
+        if (userIdOpt.isEmpty()) {
+            return unauthorized();
+        }
+        final var items = wishlistRepository.findAllByUserId(userIdOpt.get())
                 .stream()
                 .map(e -> new WishlistItem(e.id(), e.bookId(), e.addedAt()))
                 .toList();
@@ -45,28 +53,32 @@ public class WishlistEndpoint {
 
     @HttpMatcher(methods = "POST", path = "/api/wishlist/", pathMatching = HttpMatcher.PathMatching.STARTS_WITH)
     public Response add(final Request request) {
+        final var userIdOpt = authService.resolveUserId(request);
+        if (userIdOpt.isEmpty()) {
+            return unauthorized();
+        }
+        final var userId = userIdOpt.get();
         final var bookId = request.path().substring(BASE.length());
-        log.info("Ajout wishlist pour bookId : " + bookId);
+        log.info("Ajout wishlist pour userId=" + userId + ", bookId=" + bookId);
 
-        // Vérifie que le livre existe
         final var book = bookRepository.findById(bookId);
         if (book.isEmpty()) {
             return Response.of()
                     .status(404)
                     .header("Content-Type", "application/json")
-                    .body("{\"error\":\"Livre non trouvé\"}")
+                    .body("{\"error\":\"Élément non trouvé\"}")
                     .build();
         }
 
-        final var existing = wishlistRepository.findByBookId(bookId);
+        final var existing = wishlistRepository.findByUserIdAndBookId(userId, bookId);
         if (existing.isPresent()) {
             return Response.of()
                     .status(409)
                     .header("Content-Type", "application/json")
-                    .body("{\"error\":\"Livre déjà dans la wishlist\"}")
+                    .body("{\"error\":\"Élément déjà dans la wishlist\"}")
                     .build();
         }
-        final var entity = new WishlistEntity(null, bookId, null);
+        final var entity = new WishlistEntity(null, userId, bookId, null);
         final var saved = wishlistRepository.save(entity);
         return Response.of()
                 .status(201)
@@ -78,11 +90,24 @@ public class WishlistEndpoint {
 
     @HttpMatcher(methods = "DELETE", path = "/api/wishlist/", pathMatching = HttpMatcher.PathMatching.STARTS_WITH)
     public Response remove(final Request request) {
+        final var userIdOpt = authService.resolveUserId(request);
+        if (userIdOpt.isEmpty()) {
+            return unauthorized();
+        }
+        final var userId = userIdOpt.get();
         final var id = request.path().substring(BASE.length());
         log.info("Suppression wishlist id : " + id);
-        wishlistRepository.delete(id);
+        wishlistRepository.delete(userId, id);
         return Response.of()
                 .status(204)
+                .build();
+    }
+
+    private static Response unauthorized() {
+        return Response.of()
+                .status(401)
+                .header("Content-Type", "application/json")
+                .body("{\"error\":\"Authentification requise\"}")
                 .build();
     }
 }

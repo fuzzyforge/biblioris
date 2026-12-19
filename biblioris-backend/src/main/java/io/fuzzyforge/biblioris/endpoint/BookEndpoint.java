@@ -1,7 +1,11 @@
 package io.fuzzyforge.biblioris.endpoint;
 
+import io.fuzzyforge.biblioris.lookup.MediaParsers;
+import io.fuzzyforge.biblioris.model.Book;
+import io.fuzzyforge.biblioris.model.MediaType;
 import io.fuzzyforge.biblioris.persistence.BookEntity;
 import io.fuzzyforge.biblioris.repository.BookRepository;
+import io.fuzzyforge.biblioris.security.OidcAuthService;
 import io.fuzzyforge.biblioris.service.BookLookupService;
 import io.yupiik.fusion.framework.api.scope.ApplicationScoped;
 import io.yupiik.fusion.framework.build.api.http.HttpMatcher;
@@ -21,17 +25,23 @@ public class BookEndpoint {
     private final JsonMapper jsonMapper;
     private final BookLookupService bookLookupService;
     private final BookRepository bookRepository;
+    private final OidcAuthService authService;
 
     public BookEndpoint(final JsonMapper jsonMapper,
                         final BookLookupService bookLookupService,
-                        final BookRepository bookRepository) {
+                        final BookRepository bookRepository,
+                        final OidcAuthService authService) {
         this.jsonMapper = jsonMapper;
         this.bookLookupService = bookLookupService;
         this.bookRepository = bookRepository;
+        this.authService = authService;
     }
 
     @HttpMatcher(methods = "GET", path = "/api/books", pathMatching = HttpMatcher.PathMatching.EXACT)
     public Response findAll(final Request request) {
+        if (authService.resolveUserId(request).isEmpty()) {
+            return unauthorized();
+        }
         final var books = bookRepository.findAll()
                 .stream()
                 .map(BookEntity::toBook)
@@ -43,13 +53,56 @@ public class BookEndpoint {
                 .build();
     }
 
+    @HttpMatcher(methods = "POST", path = "/api/books", pathMatching = HttpMatcher.PathMatching.EXACT)
+    public Response createManual(final Request request, final Book input) {
+        if (authService.resolveUserId(request).isEmpty()) {
+            return unauthorized();
+        }
+        final var barcode = MediaParsers.normalizeBarcode(input.isbn());
+        if (barcode.isBlank() || input.title() == null || input.title().isBlank()) {
+            return Response.of()
+                    .status(400)
+                    .header("Content-Type", "application/json")
+                    .body("{\"error\":\"Les champs isbn (code-barres) et title sont obligatoires\"}")
+                    .build();
+        }
+        if (bookRepository.findByIsbn(barcode).isPresent()) {
+            return Response.of()
+                    .status(409)
+                    .header("Content-Type", "application/json")
+                    .body("{\"error\":\"Élément déjà présent dans le catalogue\"}")
+                    .build();
+        }
+        final var type = MediaType.fromStringOrNull(input.type());
+        final var normalized = new Book(
+                null,
+                barcode,
+                input.title().trim(),
+                input.author() != null ? input.author().trim() : "Inconnu",
+                input.publisher(),
+                input.coverUrl(),
+                (type != null ? type : MediaType.BOOK).name(),
+                input.publicationYear(),
+                input.series(),
+                input.volume(),
+                "manual");
+        final var saved = bookRepository.save(BookEntity.from(normalized));
+        return Response.of()
+                .status(201)
+                .header("Content-Type", "application/json")
+                .body(jsonMapper.toString(saved.toBook()))
+                .build();
+    }
+
     @HttpMatcher(methods = "GET", path = "/api/books/lookup/", pathMatching = HttpMatcher.PathMatching.STARTS_WITH)
     public Response lookupByIsbn(final Request request) {
-        final var path = request.path();
-        log.info("path reçu : " + path);
-        final var isbn = path.substring(LOOKUP_PREFIX.length());
-        log.info("ISBN extrait : " + isbn);
-        return bookLookupService.lookupByIsbn(isbn)
+        if (authService.resolveUserId(request).isEmpty()) {
+            return unauthorized();
+        }
+        final var barcode = MediaParsers.normalizeBarcode(request.path().substring(LOOKUP_PREFIX.length()));
+        final var requestedType = MediaType.fromStringOrNull(request.parameter("type"));
+        log.info("Lookup code-barres=" + barcode + ", type=" + requestedType);
+        return bookLookupService.lookupByBarcode(barcode, requestedType)
                 .map(book -> Response.of()
                         .status(200)
                         .header("Content-Type", "application/json")
@@ -58,36 +111,47 @@ public class BookEndpoint {
                 .orElse(Response.of()
                         .status(404)
                         .header("Content-Type", "application/json")
-                        .body("{\"error\":\"Livre non trouvé pour l'ISBN: " + isbn + "\"}")
+                        .body("{\"error\":\"Élément non trouvé pour le code-barres: " + barcode + "\"}")
                         .build());
     }
 
     @HttpMatcher(methods = "POST", path = "/api/books/add/", pathMatching = HttpMatcher.PathMatching.STARTS_WITH)
     public Response addByIsbn(final Request request) {
-        final var isbn = request.path().substring(ADD_PREFIX.length());
-        log.info("Ajout ISBN : " + isbn);
-        return bookLookupService.lookupByIsbn(isbn)
+        if (authService.resolveUserId(request).isEmpty()) {
+            return unauthorized();
+        }
+        final var barcode = MediaParsers.normalizeBarcode(request.path().substring(ADD_PREFIX.length()));
+        final var requestedType = MediaType.fromStringOrNull(request.parameter("type"));
+        log.info("Ajout code-barres=" + barcode + ", type=" + requestedType);
+        if (bookRepository.findByIsbn(barcode).isPresent()) {
+            return Response.of()
+                    .status(409)
+                    .header("Content-Type", "application/json")
+                    .body("{\"error\":\"Élément déjà dans la bibliothèque\"}")
+                    .build();
+        }
+        return bookLookupService.lookupByBarcode(barcode, requestedType)
                 .map(book -> {
-                    final var existing = bookRepository.findByIsbn(isbn);
-                    if (existing.isPresent()) {
-                        return Response.of()
-                                .status(409)
-                                .header("Content-Type", "application/json")
-                                .body("{\"error\":\"Livre déjà dans la bibliothèque\"}")
-                                .build();
-                    }
                     final var entity = BookEntity.from(book);
-                    bookRepository.save(entity);
+                    final var saved = bookRepository.save(entity);
                     return Response.of()
                             .status(201)
                             .header("Content-Type", "application/json")
-                            .body(jsonMapper.toString(entity.toBook()))
+                            .body(jsonMapper.toString(saved.toBook()))
                             .build();
                 })
                 .orElse(Response.of()
                         .status(404)
                         .header("Content-Type", "application/json")
-                        .body("{\"error\":\"Livre non trouvé pour l'ISBN: " + isbn + "\"}")
+                        .body("{\"error\":\"Élément non trouvé pour le code-barres: " + barcode + "\"}")
                         .build());
+    }
+
+    private static Response unauthorized() {
+        return Response.of()
+                .status(401)
+                .header("Content-Type", "application/json")
+                .body("{\"error\":\"Authentification requise\"}")
+                .build();
     }
 }

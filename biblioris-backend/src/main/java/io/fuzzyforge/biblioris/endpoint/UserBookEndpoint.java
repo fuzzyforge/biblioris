@@ -3,6 +3,7 @@ package io.fuzzyforge.biblioris.endpoint;
 import io.fuzzyforge.biblioris.model.UserBook;
 import io.fuzzyforge.biblioris.persistence.UserBookEntity;
 import io.fuzzyforge.biblioris.repository.UserBookRepository;
+import io.fuzzyforge.biblioris.security.OidcAuthService;
 import io.yupiik.fusion.framework.api.scope.ApplicationScoped;
 import io.yupiik.fusion.framework.build.api.http.HttpMatcher;
 import io.yupiik.fusion.http.server.api.Request;
@@ -19,16 +20,23 @@ public class UserBookEndpoint {
 
     private final JsonMapper jsonMapper;
     private final UserBookRepository userBookRepository;
+    private final OidcAuthService authService;
 
     public UserBookEndpoint(final JsonMapper jsonMapper,
-                            final UserBookRepository userBookRepository) {
+                            final UserBookRepository userBookRepository,
+                            final OidcAuthService authService) {
         this.jsonMapper = jsonMapper;
         this.userBookRepository = userBookRepository;
+        this.authService = authService;
     }
 
     @HttpMatcher(methods = "GET", path = "/api/user-books", pathMatching = HttpMatcher.PathMatching.EXACT)
     public Response findAll(final Request request) {
-        final var userBooks = userBookRepository.findAll()
+        final var userIdOpt = authService.resolveUserId(request);
+        if (userIdOpt.isEmpty()) {
+            return unauthorized();
+        }
+        final var userBooks = userBookRepository.findAllByUserId(userIdOpt.get())
                 .stream()
                 .map(e -> new UserBook(e.id(), e.bookId(), e.status(),
                         e.rating(), e.review(), e.addedAt()))
@@ -42,17 +50,22 @@ public class UserBookEndpoint {
 
     @HttpMatcher(methods = "POST", path = "/api/user-books/", pathMatching = HttpMatcher.PathMatching.STARTS_WITH)
     public Response create(final Request request) {
+        final var userIdOpt = authService.resolveUserId(request);
+        if (userIdOpt.isEmpty()) {
+            return unauthorized();
+        }
+        final var userId = userIdOpt.get();
         final var bookId = request.path().substring(BASE.length());
-        log.info("Ajout user-book pour bookId : " + bookId);
-        final var existing = userBookRepository.findByBookId(bookId);
+        log.info("Ajout user-book pour userId=" + userId + ", bookId=" + bookId);
+        final var existing = userBookRepository.findByUserIdAndBookId(userId, bookId);
         if (existing.isPresent()) {
             return Response.of()
                     .status(409)
                     .header("Content-Type", "application/json")
-                    .body("{\"error\":\"Livre déjà dans votre bibliothèque\"}")
+                    .body("{\"error\":\"Élément déjà dans votre bibliothèque\"}")
                     .build();
         }
-        final var entity = new UserBookEntity(null, bookId, "TO_READ", null, null, null);
+        final var entity = new UserBookEntity(null, userId, bookId, "TO_READ", null, null, null);
         final var saved = userBookRepository.save(entity);
         return Response.of()
                 .status(201)
@@ -64,9 +77,15 @@ public class UserBookEndpoint {
 
     @HttpMatcher(methods = "PUT", path = "/api/user-books/", pathMatching = HttpMatcher.PathMatching.STARTS_WITH)
     public Response update(final Request request, final UserBook userBook) {
+        final var userIdOpt = authService.resolveUserId(request);
+        if (userIdOpt.isEmpty()) {
+            return unauthorized();
+        }
+        final var userId = userIdOpt.get();
         final var id = request.path().substring(BASE.length());
         log.info("Mise à jour user-book id : " + id);
-        final var existing = userBookRepository.findById(id);
+        final var existing = userBookRepository.findById(id)
+                .filter(e -> userId.equals(e.userId()));
         if (existing.isEmpty()) {
             return Response.of()
                     .status(404)
@@ -76,6 +95,7 @@ public class UserBookEndpoint {
         }
         final var entity = new UserBookEntity(
                 id,
+                userId,
                 existing.get().bookId(),
                 userBook.status(),
                 userBook.rating(),
@@ -88,6 +108,14 @@ public class UserBookEndpoint {
                 .body(jsonMapper.toString(new UserBook(
                         updated.id(), updated.bookId(), updated.status(),
                         updated.rating(), updated.review(), updated.addedAt())))
+                .build();
+    }
+
+    private static Response unauthorized() {
+        return Response.of()
+                .status(401)
+                .header("Content-Type", "application/json")
+                .body("{\"error\":\"Authentification requise\"}")
                 .build();
     }
 }
