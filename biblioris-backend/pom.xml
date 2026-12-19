@@ -22,6 +22,7 @@
 
         <!--Container-->
         <image.base>eclipse-temurin:21-jre-alpine</image.base>
+        <image.arch>amd64</image.arch>
         <image.name>fuzzyforge/biblioris-backend:${project.version}</image.name>
         <image.workdir>/opt/fuzzyforge/biblioris</image.workdir>
     </properties>
@@ -201,6 +202,12 @@
                     <containerizingMode>packaged</containerizingMode>
                     <from>
                         <image>${image.base}</image>
+                        <platforms>
+                            <platform>
+                                <architecture>${image.arch}</architecture>
+                                <os>linux</os>
+                            </platform>
+                        </platforms>
                     </from>
                     <to>
                         <image>${image.name}</image>

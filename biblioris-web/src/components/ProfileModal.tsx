@@ -63,8 +63,10 @@ export function ProfileModal({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
+  const isKeycloak = Boolean(authConfig?.issuer?.includes('/realms/'));
+
   const loadPasskeys = useCallback(async () => {
-    if (!authConfig?.enabled || !isAuthenticated) {
+    if (!authConfig?.enabled || !isAuthenticated || !isKeycloak) {
       setPasskeyStatus('unavailable');
       return;
     }
@@ -76,7 +78,7 @@ export function ProfileModal({
     }
     setPasskeys(items);
     setPasskeyStatus('loaded');
-  }, [authConfig, isAuthenticated]);
+  }, [authConfig, isAuthenticated, isKeycloak]);
 
   useEffect(() => {
     loadPasskeys();
@@ -103,7 +105,9 @@ export function ProfileModal({
 
   const accountUrl =
     authConfig?.enabled && authConfig.issuer
-      ? `${authConfig.issuer.replace(/\/$/, '')}/account`
+      ? isKeycloak
+        ? `${authConfig.issuer.replace(/\/$/, '')}/account`
+        : `${authConfig.issuer.replace(/\/$/, '')}/settings/account`
       : null;
 
   return (
@@ -192,7 +196,7 @@ export function ProfileModal({
             </div>
           </div>
 
-          {authConfig?.enabled && isAuthenticated && (
+          {authConfig?.enabled && isAuthenticated && isKeycloak && (
             <div className="panel" style={{ marginBottom: 0, padding: 14 }}>
               <h2 style={{ fontSize: '0.95rem', marginBottom: 10 }}>Biométrie (Passkey)</h2>
               {passkeyStatus === 'loading' && (
@@ -281,7 +285,7 @@ export function ProfileModal({
             >
               <span className="row" style={{ gap: 8 }}>
                 <ShieldCheck size={16} />
-                Gérer mon compte &amp; sécurité
+                {isKeycloak ? 'Gérer mon compte & sécurité' : 'Gérer mon compte & mes Passkeys'}
               </span>
               <ExternalLink size={15} />
             </a>

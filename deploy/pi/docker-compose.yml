@@ -1,0 +1,115 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: biblioris-postgres
+    restart: unless-stopped
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=30"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-biblioris}
+      POSTGRES_USER: ${POSTGRES_USER:-biblioris}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD dans .env}
+    volumes:
+      - biblioris_postgres_data:/var/lib/postgresql/data
+      - ../../biblioris-backend/src/main/resources/db:/docker-entrypoint-initdb.d:ro
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-biblioris}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  pocket-id:
+    image: ghcr.io/pocket-id/pocket-id:v3
+    container_name: biblioris-pocket-id
+    restart: unless-stopped
+    environment:
+      APP_URL: https://${POCKET_ID_DOMAIN:?Definir POCKET_ID_DOMAIN dans .env}
+      ENCRYPTION_KEY: ${POCKET_ID_ENCRYPTION_KEY:?Generer avec openssl rand -base64 32}
+      TRUST_PROXY: "true"
+      TZ: Europe/Paris
+    volumes:
+      - pocket_id_data:/app/data
+      - pocket_id_cache:/app/cache
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "/app/pocket-id", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  backend:
+    image: fuzzyforge/biblioris-backend:0.1.0-SNAPSHOT
+    container_name: biblioris-backend
+    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+UseSerialGC"
+      fusion.persistence.datasource.url: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-biblioris}
+      fusion.persistence.datasource.username: ${POSTGRES_USER:-biblioris}
+      fusion.persistence.datasource.password: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD dans .env}
+      fusion.persistence.datasource.driver: org.postgresql.Driver
+      fusion.persistence.contextLess: "true"
+      biblioris.googleBooksApiKey: "${GOOGLE_BOOKS_API_KEY:-}"
+      biblioris.discogsToken: "${DISCOGS_TOKEN:-}"
+      biblioris.oidcEnabled: "true"
+      biblioris.oidcIssuer: "https://${POCKET_ID_DOMAIN}"
+      biblioris.oidcJwksUri: "http://pocket-id:1411/.well-known/jwks.json"
+      biblioris.oidcClientId: "${OIDC_CLIENT_ID:?Definir OIDC_CLIENT_ID dans .env}"
+    mem_limit: 320m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      pocket-id:
+        condition: service_healthy
+
+  web:
+    image: fuzzyforge/biblioris-web:0.1.0-SNAPSHOT
+    container_name: biblioris-web
+    restart: unless-stopped
+    mem_limit: 48m
+    depends_on:
+      - backend
+
+  # Option A : Reverse proxy HTTPS automatique (Let's Encrypt) avec DuckDNS ou domaine perso
+  # Demarrage : docker compose --profile caddy up -d
+  caddy:
+    image: caddy:2-alpine
+    container_name: biblioris-caddy
+    restart: unless-stopped
+    profiles: ["caddy"]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      BIBLIORIS_DOMAIN: ${BIBLIORIS_DOMAIN:?Definir BIBLIORIS_DOMAIN dans .env}
+      POCKET_ID_DOMAIN: ${POCKET_ID_DOMAIN:?Definir POCKET_ID_DOMAIN dans .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: 64m
+    depends_on:
+      - web
+      - pocket-id
+
+  # Option B : Cloudflare Tunnel (aucun port a ouvrir sur la box, necessite un domaine chez Cloudflare)
+  # Demarrage : docker compose --profile cloudflare up -d
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: biblioris-cloudflared
+    restart: unless-stopped
+    profiles: ["cloudflare"]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    mem_limit: 64m
+    depends_on:
+      - web
+      - pocket-id
+
+volumes:
+  biblioris_postgres_data:
+  pocket_id_data:
+  pocket_id_cache:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,7 @@
+{$BIBLIORIS_DOMAIN} {
+    reverse_proxy web:80
+}
+
+{$POCKET_ID_DOMAIN} {
+    reverse_proxy pocket-id:1411
+}
