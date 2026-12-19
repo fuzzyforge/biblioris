@@ -1,0 +1,77 @@
+= Référence API REST
+:minisite-index: 400
+:minisite-index-title: API REST
+:minisite-index-description: Endpoints backend, paramètres, exemples curl et variables de configuration.
+:minisite-index-icon: code
+
+Toutes les routes `/api/*` (hormis `/api/auth/config`) exigent un en-tête `Authorization: Bearer <access_token>` lorsque `biblioris.oidcEnabled=true`.
+
+== Configuration & Authentification
+
+|===
+| Méthode | Chemin | Description
+
+| `GET` | `/api/auth/config` | Retourne `{ "enabled": true, "issuer": "...", "clientId": "..." }` pour initialiser la PWA.
+|===
+
+== Catalogue & Recherche (Apache Camel)
+
+|===
+| Méthode | Chemin | Description
+
+| `GET` | `/api/books` | Liste l'ensemble des fiches médias présentes en base.
+| `GET` | `/api/books/{id}` | Détail d'une fiche média par identifiant.
+| `GET` | `/api/books/lookup/{code}?type=BOOK\|BD\|COMICS\|CD\|VINYL` | Interroge les routes Apache Camel (BnF / Open Library / Google Books / MusicBrainz / Discogs) sans persister.
+| `POST` | `/api/books/isbn/{code}?type=...` | Recherche via Camel puis enregistre la fiche dans le catalogue (idempotent si déjà présente).
+| `POST` | `/api/books` | Création manuelle d'une fiche média (corps JSON `Book`).
+|===
+
+=== Exemple : recherche d'un vinyle ou d'une BD
+
+[source,bash]
+----
+# BD (Blacksad — ISBN-13)
+curl -H "Authorization: Bearer $TOKEN" \
+  "https://biblioris.duckdns.org/api/books/lookup/9782205049657?type=BD"
+
+# Vinyle (Random Access Memories — EAN-13 / UPC-12)
+curl -H "Authorization: Bearer $TOKEN" \
+  "https://biblioris.duckdns.org/api/books/lookup/0888837168618?type=VINYL"
+----
+
+== Bibliothèque personnelle (`user-books`)
+
+|===
+| Méthode | Chemin | Description
+
+| `GET` | `/api/user-books` | Liste les entrées de l'utilisateur courant.
+| `POST` | `/api/user-books/{bookId}` | Ajoute un média du catalogue à la bibliothèque de l'utilisateur.
+| `PUT` | `/api/user-books/{id}` | Met à jour le statut (`TO_READ`, `READING`, `READ`), la note (`1` à `5`) et l'avis (`review`).
+| `DELETE` | `/api/user-books/{id}` | Retire l'entrée de la bibliothèque de l'utilisateur.
+|===
+
+== Liste d'envies (`wishlist`)
+
+|===
+| Méthode | Chemin | Description
+
+| `GET` | `/api/wishlist` | Liste les souhaits de l'utilisateur courant.
+| `POST` | `/api/wishlist/{bookId}` | Ajoute un média à la wishlist.
+| `DELETE` | `/api/wishlist/{id}` | Supprime une entrée de la wishlist.
+|===
+
+== Configuration du backend
+
+|===
+| Propriété | Défaut | Description
+
+| `fusion.persistence.datasource.url` | — | URL JDBC PostgreSQL.
+| `fusion.persistence.datasource.username` | — | Utilisateur PostgreSQL.
+| `fusion.persistence.datasource.password` | — | Mot de passe PostgreSQL.
+| `biblioris.oidcEnabled` | `false` | Active la validation JWT OIDC sur l'API.
+| `biblioris.oidcIssuer` | — | URL publique de l'émetteur OIDC (`iss`).
+| `biblioris.oidcJwksUri` | *(auto-discovery)* | URL interne du JWKS (évite un aller-retour Internet entre conteneurs).
+| `biblioris.oidcClientId` | `biblioris-web` | Client ID OIDC transmis à la PWA.
+| `biblioris.googleBooksApiKey` | *(vide)* | Clé API Google Books (optionnelle).
+| `biblioris.discogsToken` | *(vide)* | Token personnel Discogs (optionnel).
+|===

@@ -1,0 +1,55 @@
+= Architecture & Briques
+:minisite-index: 200
+:minisite-index-title: Architecture
+:minisite-index-description: Vue d'ensemble des composants, du routage Apache Camel et du modèle multi-médias.
+:minisite-index-icon: sitemap
+
+== Vue d'ensemble
+
+Biblioris est découpé en trois couches indépendantes :
+
+[source,text]
+----
+[ Navigateur / PWA Mobile ]
+   │  HTTPS (Caddy / Nginx)
+   ├── /api/*  ──▶ [ biblioris-backend (Yupiik Fusion + Apache Camel 4.24) ]
+   │                   ├── PostgreSQL 16 (catalogue, bibliothèque, wishlist)
+   │                   ├── JWKS / OIDC Discovery ──▶ [ Pocket ID / Keycloak ]
+   │                   └── Routes Camel HTTP :
+   │                         ├── ISBN ──▶ BnF SRU ──▶ Open Library ──▶ Google Books
+   │                         └── EAN/UPC ──▶ MusicBrainz (throttle 1 req/s) ──▶ Discogs
+   └── /*      ──▶ [ biblioris-web (React 19 + Vite PWA + html5-qrcode) ]
+----
+
+== Backend (`biblioris-backend`)
+
+* **Framework** : **Yupiik Fusion** (HTTP serveur Tomcat embarqué, CDI léger à la compilation, JSON-B/JSON-P, persistance JDBC sans ORM lourd).
+* **Base de données** : **PostgreSQL 16**, schéma initialisé automatiquement via `biblioris-backend/src/main/resources/db/init.sql` :
+  * `books` : catalogue mutualisé des médias (`type` : `BOOK`, `BD`, `COMICS`, `CD`, `VINYL`, `series`, `volume`, `source`, `isbn`, `cover_url`…).
+  * `user_books` : bibliothèque personnelle par `user_id` (statut `TO_READ` / `READING` / `READ`, note sur 5, avis, date d'ajout).
+  * `wishlist` : liste d'envies par `user_id` avec passage en un clic vers la bibliothèque.
+* **Empreinte mémoire** : ~220–280 Mo en production (`-Xmx224m -XX:+UseSerialGC`), démarrage en ~2 secondes.
+
+== Enrichissement multi-sources avec Apache Camel
+
+L'orchestration de recherche par code-barres est assurée par **Apache Camel 4.24 LTS** (`MediaLookupRouteBuilder` + `MediaParsers`) :
+
+=== Chaîne Livres / BD / Comics (ISBN-10 / ISBN-13 : `978*` / `979*`)
+
+1. **BnF SRU** (Bibliothèque nationale de France) : excellente couverture francophone (BD, romans, éditeurs FR), extraction du titre, auteur, éditeur, série et tome.
+2. **Open Library** : fallback international rapide, récupération des couvertures et métadonnées manquantes.
+3. **Google Books** : second fallback (clé API optionnelle via `biblioris.googleBooksApiKey`).
+
+=== Chaîne Musique (CD / Vinyles : EAN-13 / UPC-12 hors ISBN)
+
+1. **MusicBrainz** :
+   * Respect automatique de la limite de débit via `throttle(1)` (1 requête/seconde) et `User-Agent` conforme.
+   * Requête double `barcode:<ean13> OR barcode:<upc12>` pour gérer les codes-barres américains préfixés d'un `0`.
+   * Récupération de la pochette via **Cover Art Archive**.
+2. **Discogs** : fallback optionnel si un token est configuré (`biblioris.discogsToken`).
+
+== Frontend PWA (`biblioris-web`)
+
+* **Stack** : React 19, TypeScript, Vite 6, `vite-plugin-pwa` (Service Worker avec `skipWaiting` + `clientsClaim`).
+* **Scanner** : lecture caméra temps réel via `html5-qrcode` (EAN-13, EAN-8, UPC-A, ISBN) + saisie manuelle et création libre si le média n'est référencé dans aucune base.
+* **Préférences locales** : type de média par défaut dans le scanner, grille compacte, affichage du badge de source d'enrichissement.

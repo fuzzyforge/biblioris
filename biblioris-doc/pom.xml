@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>io.fuzzyforge.biblioris</groupId>
+    <artifactId>biblioris-doc</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>Biblioris Documentation</name>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <yupiik-tools.version>1.2.3</yupiik-tools.version>
+        <minisite.base>https://fuzzyforge.github.io/biblioris</minisite.base>
+    </properties>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>io.yupiik.maven</groupId>
+                <artifactId>yupiik-tools-maven-plugin</artifactId>
+                <version>${yupiik-tools.version}</version>
+                <configuration>
+                    <source>${project.basedir}/src/main/minisite</source>
+                    <target>${project.build.directory}/minisite</target>
+                    <siteBase>${minisite.base}</siteBase>
+                    <title>Biblioris</title>
+                    <description>Bibliothèque personnelle multi-médias (livres, BD, comics, CD, vinyles) avec Apache Camel, Yupiik Fusion, PWA et SSO OIDC Passkeys.</description>
+                    <logoText>Biblioris</logoText>
+                    <logoSideText>Docs</logoSideText>
+                    <indexText>Biblioris</indexText>
+                    <indexSubTitle>Bibliothèque personnelle multi-médias auto-hébergée (Apache Camel · Yupiik Fusion · PWA · OIDC Passkeys)</indexSubTitle>
+                    <copyright>FuzzyForge — Open Source</copyright>
+                    <addCodeCopyButton>true</addCodeCopyButton>
+                    <generateIndex>true</generateIndex>
+                    <generateSiteMap>true</generateSiteMap>
+                    <templateAddLeftMenu>true</templateAddLeftMenu>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>generate-minisite</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>minisite</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

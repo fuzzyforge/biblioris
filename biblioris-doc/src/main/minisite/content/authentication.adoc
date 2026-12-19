@@ -1,0 +1,59 @@
+= SSO OIDC & Biométrie (Passkeys)
+:minisite-index: 300
+:minisite-index-title: Authentification & SSO
+:minisite-index-description: Flux OIDC PKCE, validation JWT RS256/JWKS et compatibilité Pocket ID / Keycloak.
+:minisite-index-icon: lock
+
+Biblioris s'appuie sur le standard **OpenID Connect (OIDC)** afin de rester totalement indépendant du fournisseur d'identité : tu peux utiliser **Pocket ID** (recommandé sur Raspberry Pi / petite machine) ou **Keycloak** (démo locale ou gros serveur) sans modifier une seule ligne de code.
+
+== Fonctionnement du flux OIDC
+
+1. Au chargement, la PWA interroge `GET /api/auth/config` pour récupérer `enabled`, `issuer` et `clientId`.
+2. Si le SSO est activé et qu'aucun jeton n'est présent en session, la PWA déclenche un flux **Authorization Code + PKCE (`S256`)** (client public, sans client secret).
+3. Chaque appel API envoie `Authorization: Bearer <access_token>`.
+4. Le backend (`OidcAuthService`) valide le JWT :
+   * Algorithme **`RS256`** vérifié contre les clés publiques récupérées dynamiquement sur `jwks_uri` (avec cache en mémoire et rafraîchissement automatique sur rotation de `kid`).
+   * Vérification de l'expiration (`exp`) et de l'émetteur (`iss`).
+   * Extraction du `sub` comme `user_id` pour isoler les bibliothèques et wishlists.
+5. En cas d'expiration (HTTP `401`), la PWA purge la session et relance proprement l'authentification.
+
+== Option 1 : Pocket ID v3 (production / Raspberry Pi)
+
+**Pocket ID** est un fournisseur OIDC open source écrit en Go, nativement orienté **Passkeys / biométrie** (~40 Mo de RAM).
+
+Configuration du client OIDC dans Pocket ID :
+
+* **Name** : `Biblioris`
+* **Callback URLs** : `https://<BIBLIORIS_DOMAIN>/`
+* **Logout Callback URLs** : `https://<BIBLIORIS_DOMAIN>/`
+* **Public Client** : activé
+* **Allowed User Groups** : laisser vide (ou y inclure ton utilisateur)
+
+Variables côté backend :
+
+[source,env]
+----
+biblioris.oidcEnabled=true
+biblioris.oidcIssuer=https://<POCKET_ID_DOMAIN>
+biblioris.oidcJwksUri=http://pocket-id:1411/.well-known/jwks.json
+biblioris.oidcClientId=<CLIENT_ID_POCKET_ID>
+----
+
+== Option 2 : Keycloak 26.1 (démo locale / serveur avancé)
+
+Le dossier `demo/keycloak/` inclut :
+
+* Un realm préconfiguré (`realm-biblioris.json`) avec flow `browser-passkeys` (Passkey en priorité, mot de passe en repli), inscription libre et enregistrement de Passkey automatique au premier login.
+* Un thème personnalisé **`fuzzyforge`** (style sombre/ambre cohérent avec la PWA, traduction française, et nommage automatique de l'appareil sans `window.prompt()`).
+* L'intégration directe de l'API **Keycloak Account REST** (`/account/credentials`) dans le menu Profil de la PWA : affichage des appareils enregistrés, ajout d'un nouvel appareil et suppression en deux clics.
+
+== Mode local sans SSO
+
+Il est possible de désactiver le SSO pour les tests rapides :
+
+[source,env]
+----
+biblioris.oidcEnabled=false
+----
+
+Dans ce mode, le backend identifie l'utilisateur via l'en-tête optionnel `X-User-Id` (ou `local` par défaut).
