@@ -48,7 +48,7 @@ L'orchestration de recherche par code-barres est assurée par https://camel.apac
 
 === Recherche multi-critères agrégée (`direct:search-media`)
 
-En complément du scan de code-barres, `GET /api/books/search` interroge **Google Books**, **Open Library** et **MusicBrainz** (pour la musique ou les recherches tous types), déduplique les résultats par ISBN ou couple `(titre, auteur)` normalisé, fusionne les couvertures/résumés/tags manquants et applique le filtre d'année éventuel.
+En complément du scan de code-barres, `GET /api/books/search` interroge en parallèle **Apple Books / iTunes** (pochettes HD & résumés), **BnF SRU** (catalogue francophone, BD et comics VF), **Google Books**, **Open Library** et **MusicBrainz** (pour la musique ou les recherches tous types), normalise la casse des requêtes, déduplique les résultats par ISBN ou couple `(titre, auteur)` normalisé, fusionne les couvertures/résumés/tags manquants et applique les filtres d'année et de langue.
 
 === Sources de données personnalisées par configuration (`KATALOG_CUSTOM_SOURCES_FILE`)
 

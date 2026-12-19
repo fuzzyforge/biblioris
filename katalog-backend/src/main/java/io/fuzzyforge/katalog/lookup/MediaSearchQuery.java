@@ -53,6 +53,21 @@ public record MediaSearchQuery(
         return clean.length() == 2 && clean.chars().allMatch(Character::isLetter) ? clean : null;
     }
 
+    public MediaSearchQuery normalized() {
+        return new MediaSearchQuery(
+                normalizeTerm(query),
+                normalizeTerm(author),
+                year,
+                normalizeTerm(genre),
+                type,
+                normalizedLang(),
+                limit);
+    }
+
+    private static String normalizeTerm(final String s) {
+        return s == null || s.isBlank() ? null : s.trim().toLowerCase(java.util.Locale.ROOT);
+    }
+
     private static boolean isBlank(final String s) {
         return s == null || s.isBlank();
     }

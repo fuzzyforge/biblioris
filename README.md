@@ -37,7 +37,7 @@
 ## ✨ Features
 
 - **📚 Multi-media catalog** — Books, graphic novels (BD), comics, CDs, and vinyls with covers, tags/genres, summaries, reading/listening status, 5-star ratings, personal reviews, collection stats, sorting, and wishlist.
-- **🔎 Multi-criteria search & visual browsing** — Discover and add media by title, author/artist, publication year, genre/tag, or media type across **Google Books**, **Open Library**, and **MusicBrainz**, with rich cover cards, clickable genre tags, full summary preview, and 1-click add to Library or Wishlist.
+- **🔎 Multi-criteria search & visual browsing** — Discover and add media by title, author/artist, publication year, genre/tag, language, or media type across **Apple Books / iTunes**, **BnF SRU**, **Google Books**, **Open Library**, and **MusicBrainz**, with HD cover cards, clickable genre tags, full summary preview, and 1-click add to Library or Wishlist.
 - **📷 Built-in barcode scanner & Shop Mode** — Live camera scanning directly in the PWA ([html5-qrcode](https://github.com/mebjas/html5-qrcode)), manual barcode lookup, direct custom entry, and an instant **Shop / Record Store Mode** (anti-duplicate check against your library, wishlist, and other members on the same instance).
 - **📍 Physical locations & loan tracking** — Tag where each item lives on your shelves (with autocomplete & location filter) and track who you lent a book or vinyl to (with elapsed days badge, 30-day overdue highlight, and 1-click return).
 - **🧩 Series completion & missing-volume detector** — Automatic series grouping with progress bars, highlighted missing volumes (`#3 missing` → 1-click search & add), and a **Surprise Me** picker to break decision paralysis on your backlog.

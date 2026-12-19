@@ -37,6 +37,8 @@ public record KatalogConfiguration(
         String coverArtArchiveBaseUrl,
         @Property(defaultValue = "\"https://api.discogs.com\"", documentation = "URL de base de Discogs.")
         String discogsBaseUrl,
+        @Property(defaultValue = "\"https://itunes.apple.com\"", documentation = "URL de base d'Apple iTunes Search API (livres & musique).")
+        String itunesBaseUrl,
         @Property(defaultValue = "false", documentation = "Active l'authentification OIDC JWT.")
         boolean oidcEnabled,
         @Property(defaultValue = "\"\"", documentation = "URL de l'issuer OIDC (ex. http://localhost:8180/realms/katalog).")

@@ -254,12 +254,12 @@ public class MediaLookupRouteBuilder extends RouteBuilder {
                     exchange.getIn().setBody(MediaParsers.parseDiscogs(barcode, json, requested, jsonMapper));
                 });
 
-        // === Recherche multi-critères (titre, auteur, année, genre, type) ===
+        // === Recherche multi-critères (titre, auteur, année, genre, langue, type) ===
         from(DIRECT_SEARCH_MEDIA)
                 .routeId("katalog-search-media")
                 .process(exchange -> {
-                    final var q = exchange.getIn().getBody(MediaSearchQuery.class);
-                    exchange.getIn().setHeader(HEADER_SEARCH_QUERY, q);
+                    final var raw = exchange.getIn().getBody(MediaSearchQuery.class);
+                    exchange.getIn().setHeader(HEADER_SEARCH_QUERY, raw != null ? raw.normalized() : null);
                 })
                 .choice()
                     .when(exchange -> {
@@ -276,6 +276,14 @@ public class MediaLookupRouteBuilder extends RouteBuilder {
                 .process(exchange -> {
                     final var q = exchange.getIn().getHeader(HEADER_SEARCH_QUERY, MediaSearchQuery.class);
                     @SuppressWarnings("unchecked")
+                    final var bnfFuture = java.util.concurrent.CompletableFuture.supplyAsync(() ->
+                            (java.util.List<Book>) internalProducer.requestBodyAndHeader(
+                                    "direct:search-bnf", null, HEADER_SEARCH_QUERY, q, java.util.List.class));
+                    @SuppressWarnings("unchecked")
+                    final var itunesFuture = java.util.concurrent.CompletableFuture.supplyAsync(() ->
+                            (java.util.List<Book>) internalProducer.requestBodyAndHeader(
+                                    "direct:search-itunes-books", null, HEADER_SEARCH_QUERY, q, java.util.List.class));
+                    @SuppressWarnings("unchecked")
                     final var googleFuture = java.util.concurrent.CompletableFuture.supplyAsync(() ->
                             (java.util.List<Book>) internalProducer.requestBodyAndHeader(
                                     "direct:search-google-books", null, HEADER_SEARCH_QUERY, q, java.util.List.class));
@@ -283,10 +291,25 @@ public class MediaLookupRouteBuilder extends RouteBuilder {
                     final var olFuture = java.util.concurrent.CompletableFuture.supplyAsync(() ->
                             (java.util.List<Book>) internalProducer.requestBodyAndHeader(
                                     "direct:search-openlibrary", null, HEADER_SEARCH_QUERY, q, java.util.List.class));
+
+                    final var bnfResults = bnfFuture.join();
+                    final var itunesResults = itunesFuture.join();
                     final var googleResults = googleFuture.join();
                     final var olResults = olFuture.join();
+
+                    // Ordre de qualité : Apple iTunes (HD + résumés) + BnF (VF officiel) + Google Books + Open Library
                     var merged = MediaParsers.mergeSearchResults(
+                            itunesResults != null ? itunesResults : java.util.List.of(),
+                            bnfResults != null ? bnfResults : java.util.List.of(),
+                            q.year(),
+                            q.clampedLimit());
+                    merged = MediaParsers.mergeSearchResults(
+                            merged,
                             googleResults != null ? googleResults : java.util.List.of(),
+                            q.year(),
+                            q.clampedLimit());
+                    merged = MediaParsers.mergeSearchResults(
+                            merged,
                             olResults != null ? olResults : java.util.List.of(),
                             q.year(),
                             q.clampedLimit());
@@ -306,13 +329,114 @@ public class MediaLookupRouteBuilder extends RouteBuilder {
                         @SuppressWarnings("unchecked")
                         final var musicResults = (java.util.List<Book>) internalProducer.requestBodyAndHeader(
                                 "direct:search-musicbrainz", null, HEADER_SEARCH_QUERY,
-                                new MediaSearchQuery(q.query(), q.author(), q.year(), q.genre(), null, 4),
+                                new MediaSearchQuery(q.query(), q.author(), q.year(), q.genre(), null, q.lang(), 4),
                                 java.util.List.class);
                         if (musicResults != null && !musicResults.isEmpty()) {
                             merged = MediaParsers.mergeSearchResults(merged, musicResults, q.year(), q.clampedLimit());
                         }
                     }
                     exchange.getIn().setBody(merged);
+                });
+
+        from("direct:search-bnf")
+                .routeId("katalog-search-bnf")
+                .process(exchange -> {
+                    final var q = exchange.getIn().getHeader(HEADER_SEARCH_QUERY, MediaSearchQuery.class);
+                    final var clauses = new java.util.ArrayList<String>();
+                    if (q.query() != null && !q.query().isBlank()) {
+                        clauses.add("bib.title all \"" + q.query().replace("\"", "") + "\"");
+                    }
+                    if (q.author() != null && !q.author().isBlank()) {
+                        clauses.add("bib.author all \"" + q.author().replace("\"", "") + "\"");
+                    }
+                    if (q.genre() != null && !q.genre().isBlank()) {
+                        clauses.add("bib.subject all \"" + q.genre().replace("\"", "") + "\"");
+                    }
+                    if (q.year() != null) {
+                        clauses.add("bib.publicationdate all \"" + q.year() + "\"");
+                    }
+                    if (q.normalizedLang() != null) {
+                        final var iso3 = toOpenLibraryLang(q.normalizedLang());
+                        if (iso3 != null) {
+                            clauses.add("bib.language all \"" + iso3 + "\"");
+                        }
+                    }
+                    final var cql = URLEncoder.encode(String.join(" and ", clauses), StandardCharsets.UTF_8);
+                    final var url = stripTrailingSlash(config.bnfSruBaseUrl())
+                            + "/api/SRU?version=1.2&operation=searchRetrieve&recordSchema=dublincore&maximumRecords="
+                            + Math.min(q.clampedLimit(), 10) + "&query=" + cql + "&" + HTTP_OPTIONS;
+                    exchange.getIn().setHeader(HEADER_TARGET_URL, url);
+                    exchange.getIn().setHeader(Exchange.HTTP_METHOD, "GET");
+                    exchange.getIn().setHeader("User-Agent", USER_AGENT);
+                })
+                .toD("${header.katalogTargetUrl}")
+                .process(exchange -> {
+                    final var status = exchange.getIn().getHeader(Exchange.HTTP_RESPONSE_CODE, Integer.class);
+                    final var q = exchange.getIn().getHeader(HEADER_SEARCH_QUERY, MediaSearchQuery.class);
+                    if (status == null || status != 200) {
+                        exchange.getIn().setBody(java.util.List.of());
+                        return;
+                    }
+                    final var xml = exchange.getIn().getBody(String.class);
+                    exchange.getIn().setBody(MediaParsers.parseBnfSruSearch(xml, q.type(), config.bnfSruBaseUrl()));
+                });
+
+        from("direct:search-itunes-books")
+                .routeId("katalog-search-itunes-books")
+                .process(exchange -> {
+                    final var q = exchange.getIn().getHeader(HEADER_SEARCH_QUERY, MediaSearchQuery.class);
+                    final var termParts = new java.util.ArrayList<String>();
+                    if (q.query() != null && !q.query().isBlank()) termParts.add(q.query());
+                    if (q.author() != null && !q.author().isBlank()) termParts.add(q.author());
+                    if (q.genre() != null && !q.genre().isBlank()) termParts.add(q.genre());
+                    if (termParts.isEmpty() && q.year() != null) termParts.add(String.valueOf(q.year()));
+                    final var country = toItunesCountry(q.normalizedLang());
+                    final var url = stripTrailingSlash(config.itunesBaseUrl())
+                            + "/search?term=" + URLEncoder.encode(String.join(" ", termParts), StandardCharsets.UTF_8)
+                            + "&media=ebook&country=" + country + "&limit=" + q.clampedLimit() + "&" + HTTP_OPTIONS;
+                    exchange.getIn().setHeader(HEADER_TARGET_URL, url);
+                    exchange.getIn().setHeader(Exchange.HTTP_METHOD, "GET");
+                    exchange.getIn().setHeader("User-Agent", USER_AGENT);
+                })
+                .toD("${header.katalogTargetUrl}")
+                .process(exchange -> {
+                    final var status = exchange.getIn().getHeader(Exchange.HTTP_RESPONSE_CODE, Integer.class);
+                    final var q = exchange.getIn().getHeader(HEADER_SEARCH_QUERY, MediaSearchQuery.class);
+                    if (status == null || status != 200) {
+                        exchange.getIn().setBody(java.util.List.of());
+                        return;
+                    }
+                    final var json = exchange.getIn().getBody(String.class);
+                    exchange.getIn().setBody(MediaParsers.parseItunesSearch(json, q.type(), false, jsonMapper));
+                });
+
+        from("direct:search-itunes-music")
+                .routeId("katalog-search-itunes-music")
+                .process(exchange -> {
+                    final var q = exchange.getIn().getHeader(HEADER_SEARCH_QUERY, MediaSearchQuery.class);
+                    final var termParts = new java.util.ArrayList<String>();
+                    if (q.query() != null && !q.query().isBlank()) termParts.add(q.query());
+                    if (q.author() != null && !q.author().isBlank()) termParts.add(q.author());
+                    if (q.genre() != null && !q.genre().isBlank()) termParts.add(q.genre());
+                    if (termParts.isEmpty() && q.year() != null) termParts.add(String.valueOf(q.year()));
+                    final var country = toItunesCountry(q.normalizedLang());
+                    final var url = stripTrailingSlash(config.itunesBaseUrl())
+                            + "/search?term=" + URLEncoder.encode(String.join(" ", termParts), StandardCharsets.UTF_8)
+                            + "&media=music&entity=album&country=" + country + "&limit=" + q.clampedLimit() + "&" + HTTP_OPTIONS;
+                    exchange.getIn().setHeader(HEADER_TARGET_URL, url);
+                    exchange.getIn().setHeader(Exchange.HTTP_METHOD, "GET");
+                    exchange.getIn().setHeader("User-Agent", USER_AGENT);
+                })
+                .toD("${header.katalogTargetUrl}")
+                .process(exchange -> {
+                    final var status = exchange.getIn().getHeader(Exchange.HTTP_RESPONSE_CODE, Integer.class);
+                    final var q = exchange.getIn().getHeader(HEADER_SEARCH_QUERY, MediaSearchQuery.class);
+                    if (status == null || status != 200) {
+                        exchange.getIn().setBody(java.util.List.of());
+                        return;
+                    }
+                    final var json = exchange.getIn().getBody(String.class);
+                    exchange.getIn().setBody(MediaParsers.parseItunesSearch(json, q.type(), true, jsonMapper));
                 });
 
         from("direct:search-google-books")
@@ -445,7 +569,14 @@ public class MediaLookupRouteBuilder extends RouteBuilder {
                     final var json = exchange.getIn().getBody(String.class);
                     final var parsed = MediaParsers.parseMusicBrainzSearch(
                             json, q.type(), config.coverArtArchiveBaseUrl(), jsonMapper);
-                    var merged = MediaParsers.mergeSearchResults(parsed, java.util.List.of(), q.year(), q.clampedLimit());
+                    @SuppressWarnings("unchecked")
+                    final var itunesMusic = (java.util.List<Book>) internalProducer.requestBodyAndHeader(
+                            "direct:search-itunes-music", null, HEADER_SEARCH_QUERY, q, java.util.List.class);
+                    var merged = MediaParsers.mergeSearchResults(
+                            parsed,
+                            itunesMusic != null ? itunesMusic : java.util.List.of(),
+                            q.year(),
+                            q.clampedLimit());
                     for (final var src : customSources) {
                         if (src.supportsMusic() && src.search() != null && src.search().isConfigured()) {
                             @SuppressWarnings("unchecked")
@@ -548,6 +679,17 @@ public class MediaLookupRouteBuilder extends RouteBuilder {
             case "pt" -> "por";
             case "ja" -> "jpn";
             default -> null;
+        };
+    }
+
+    private static String toItunesCountry(final String iso2) {
+        if (iso2 == null) {
+            return "fr";
+        }
+        return switch (iso2) {
+            case "en" -> "us";
+            case "ja" -> "jp";
+            default -> iso2;
         };
     }
 

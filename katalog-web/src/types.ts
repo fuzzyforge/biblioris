@@ -125,6 +125,7 @@ export const STATUS_LABELS: Record<ReadStatus, string> = {
 
 export const SOURCE_LABELS: Record<string, string> = {
   bnf: 'BnF',
+  itunes: 'Apple Books / iTunes',
   openlibrary: 'Open Library',
   'google-books': 'Google Books',
   musicbrainz: 'MusicBrainz',

@@ -795,6 +795,176 @@ public final class MediaParsers {
         return 0;
     }
 
+    @SuppressWarnings("unchecked")
+    public static List<Book> parseItunesSearch(
+            final String json,
+            final MediaType requestedType,
+            final boolean isMusic,
+            final JsonMapper jsonMapper) {
+        if (json == null || json.isBlank()) {
+            return List.of();
+        }
+        try {
+            final var root = (Map<String, Object>) jsonMapper.fromString(Object.class, json);
+            final var results = (List<Map<String, Object>>) root.get("results");
+            if (results == null || results.isEmpty()) {
+                return List.of();
+            }
+            final var out = new ArrayList<Book>();
+            for (final var item : results) {
+                final var title = isMusic
+                        ? (String) item.getOrDefault("collectionName", item.get("trackName"))
+                        : (String) item.getOrDefault("trackName", item.get("collectionName"));
+                if (title == null || title.isBlank()) {
+                    continue;
+                }
+                final var author = item.get("artistName") instanceof String a && !a.isBlank() ? a.trim() : "Inconnu";
+                final var releaseDate = item.get("releaseDate") instanceof String d ? d : null;
+                final int year = extractYear(releaseDate);
+                String coverUrl = item.get("artworkUrl100") instanceof String c && !c.isBlank() ? c.trim() : null;
+                if (coverUrl != null) {
+                    coverUrl = coverUrl.replace("100x100bb", "600x600bb");
+                }
+                final var summary = truncateSummary(item.get("description") instanceof String s ? s : null);
+                final var rawGenres = new ArrayList<String>();
+                if (item.get("genres") instanceof List<?> gList) {
+                    for (final var g : gList) {
+                        if (g != null) rawGenres.add(String.valueOf(g));
+                    }
+                } else if (item.get("primaryGenreName") instanceof String pg && !pg.isBlank()) {
+                    rawGenres.add(pg);
+                }
+                final var tags = formatTags(rawGenres);
+                final var idObj = isMusic ? item.get("collectionId") : item.get("trackId");
+                final var idStr = idObj != null ? "ITUNES-" + idObj : "ITUNES-" + Math.abs((title + author).hashCode());
+
+                final MediaType type;
+                if (requestedType != null) {
+                    type = requestedType;
+                } else if (isMusic) {
+                    type = MediaType.CD;
+                } else {
+                    type = detectBookMediaType(rawGenres, List.of(), title);
+                }
+
+                out.add(new Book(
+                        UUID.randomUUID().toString(),
+                        idStr,
+                        title.trim(),
+                        author,
+                        null,
+                        coverUrl,
+                        type.name(),
+                        year,
+                        null,
+                        null,
+                        "itunes",
+                        summary,
+                        tags));
+            }
+            return out;
+        } catch (final Exception e) {
+            return List.of();
+        }
+    }
+
+    public static List<Book> parseBnfSruSearch(
+            final String xml, final MediaType requestedType, final String bnfBaseUrl) {
+        if (xml == null || xml.isBlank()) {
+            return List.of();
+        }
+        try {
+            final var factory = DocumentBuilderFactory.newInstance();
+            factory.setNamespaceAware(true);
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            final Document doc = factory.newDocumentBuilder()
+                    .parse(new InputSource(new StringReader(xml)));
+
+            final NodeList records = doc.getElementsByTagNameNS("*", "record");
+            if (records.getLength() == 0) {
+                return List.of();
+            }
+            final var out = new ArrayList<Book>();
+            for (int i = 0; i < records.getLength(); i++) {
+                if (!(records.item(i) instanceof org.w3c.dom.Element recordEl)) {
+                    continue;
+                }
+                final var titles = textValues(recordEl, "title");
+                if (titles.isEmpty()) {
+                    continue;
+                }
+                final var rawTitle = titles.get(0);
+                final var title = rawTitle.contains(" / ") ? rawTitle.substring(0, rawTitle.indexOf(" / ")).trim() : rawTitle;
+                if (title.isBlank()) {
+                    continue;
+                }
+                final var creators = textValues(recordEl, "creator");
+                final var author = creators.isEmpty() ? "Inconnu" : String.join(", ", creators);
+                final var publishers = textValues(recordEl, "publisher");
+                final var publisher = publishers.isEmpty() ? null : publishers.get(0);
+                final var dates = textValues(recordEl, "date");
+                final int year = dates.isEmpty() ? 0 : extractYear(dates.get(0));
+                final var subjects = textValues(recordEl, "subject");
+                final var types = textValues(recordEl, "type");
+                final var descriptions = textValues(recordEl, "description");
+                final var summary = descriptions.isEmpty() ? null : truncateSummary(descriptions.get(0));
+                final var tags = formatTags(subjects);
+
+                String ark = null;
+                String isbn = null;
+                for (final var id : textValues(recordEl, "identifier")) {
+                    final var m = ARK_PATTERN.matcher(id);
+                    if (ark == null && m.find()) {
+                        ark = m.group(1);
+                    }
+                    final var cleaned = normalizeBarcode(id.replaceFirst("(?i)^ISBN\\s*:?\\s*", ""));
+                    if (isbn == null && isIsbn(cleaned)) {
+                        isbn = cleaned;
+                    }
+                }
+                if (isbn == null) {
+                    isbn = ark != null ? "BNF-" + ark.replaceAll("[^A-Za-z0-9]", "") : "BNF-" + Math.abs((title + author).hashCode());
+                }
+                final var coverUrl = ark != null
+                        ? stripTrailingSlash(bnfBaseUrl) + "/couverture?appName=NE&appVersion=1&ark=" + ark
+                        : null;
+                final var type = requestedType != null
+                        ? requestedType
+                        : detectBookMediaType(subjects, types, title);
+
+                out.add(new Book(
+                        UUID.randomUUID().toString(),
+                        isbn,
+                        title,
+                        author,
+                        publisher,
+                        coverUrl,
+                        type.name(),
+                        year,
+                        null,
+                        null,
+                        "bnf",
+                        summary,
+                        tags));
+            }
+            return out;
+        } catch (final Exception e) {
+            return List.of();
+        }
+    }
+
+    private static List<String> textValues(final org.w3c.dom.Element el, final String localName) {
+        final NodeList nodes = el.getElementsByTagNameNS("*", localName);
+        final var result = new ArrayList<String>();
+        for (int i = 0; i < nodes.getLength(); i++) {
+            final var text = nodes.item(i).getTextContent();
+            if (text != null && !text.isBlank()) {
+                result.add(text.trim());
+            }
+        }
+        return result;
+    }
+
     private static List<String> textValues(final Document doc, final String localName) {
         final NodeList nodes = doc.getElementsByTagNameNS("*", localName);
         final var result = new ArrayList<String>();

@@ -50,6 +50,7 @@ class MediaLookupRouteTest {
     private final AtomicReference<StubResponse> googleBooksResponse = new AtomicReference<>(StubResponse.ok("{\"totalItems\":0,\"items\":[]}"));
     private final AtomicReference<StubResponse> musicBrainzResponse = new AtomicReference<>(StubResponse.ok("{\"releases\":[]}"));
     private final AtomicReference<StubResponse> discogsResponse = new AtomicReference<>(StubResponse.ok("{\"results\":[]}"));
+    private final AtomicReference<StubResponse> itunesResponse = new AtomicReference<>(StubResponse.ok("{\"results\":[]}"));
 
     @BeforeEach
     void setUp() throws IOException {
@@ -60,6 +61,7 @@ class MediaLookupRouteTest {
         server.createContext("/books/v1/volumes", ex -> respond(ex, googleBooksResponse.get()));
         server.createContext("/ws/2/release/", ex -> respond(ex, musicBrainzResponse.get()));
         server.createContext("/database/search", ex -> respond(ex, discogsResponse.get()));
+        server.createContext("/search", ex -> respond(ex, itunesResponse.get()));
         server.start();
 
         baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
@@ -67,6 +69,7 @@ class MediaLookupRouteTest {
         final var config = new KatalogConfiguration(
                 "",
                 "test-discogs-token",
+                baseUrl,
                 baseUrl,
                 baseUrl,
                 baseUrl,
@@ -371,6 +374,59 @@ class MediaLookupRouteTest {
     }
 
     @Test
+    void searchBooksIncludesItunesHdCoversAndBnfSru() {
+        itunesResponse.set(StubResponse.ok("""
+                {
+                  "results": [
+                    {
+                      "trackId": 998877,
+                      "trackName": "Absolute Batman (2024-) #1",
+                      "artistName": "Scott Snyder & Nick Dragotta",
+                      "releaseDate": "2024-10-09T07:00:00Z",
+                      "artworkUrl100": "https://is1-ssl.mzstatic.com/image/thumb/100x100bb.jpg",
+                      "description": "<p>Un nouveau Batman sans fortune ni manoir.</p>",
+                      "genres": ["Comics & Graphic Novels", "Superheroes"]
+                    }
+                  ]
+                }
+                """));
+        bnfResponse.set(StubResponse.ok("""
+                <srw:searchRetrieveResponse xmlns:srw="http://www.loc.gov/zing/srw/"
+                                            xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/"
+                                            xmlns:dc="http://purl.org/dc/elements/1.1/">
+                  <srw:records>
+                    <srw:record>
+                      <srw:recordData>
+                        <oai_dc:dc>
+                          <dc:title>Absolute Batman : Le zoo / scénario Scott Snyder</dc:title>
+                          <dc:creator>Snyder, Scott</dc:creator>
+                          <dc:publisher>Urban Comics</dc:publisher>
+                          <dc:date>2025</dc:date>
+                          <dc:subject>Comics</dc:subject>
+                          <dc:identifier>https://catalogue.bnf.fr/ark:/12148/cb49999999z</dc:identifier>
+                          <dc:identifier>ISBN 979-10-268-2999-7</dc:identifier>
+                        </oai_dc:dc>
+                      </srw:recordData>
+                    </srw:record>
+                  </srw:records>
+                </srw:searchRetrieveResponse>
+                """));
+
+        final var results = service.search(new MediaSearchQuery("Absolute Batman", null, null, null, MediaType.COMICS, "fr", 10));
+
+        assertEquals(2, results.size());
+        assertEquals("Absolute Batman (2024-) #1", results.get(0).title());
+        assertEquals("itunes", results.get(0).source());
+        assertEquals("https://is1-ssl.mzstatic.com/image/thumb/600x600bb.jpg", results.get(0).coverUrl());
+        assertTrue(results.get(0).summary().contains("nouveau Batman"));
+
+        assertEquals("Absolute Batman : Le zoo", results.get(1).title());
+        assertEquals("bnf", results.get(1).source());
+        assertEquals("Urban Comics", results.get(1).publisher());
+        assertEquals("9791026829997", results.get(1).isbn());
+    }
+
+    @Test
     void customSourceFromJsonConfigWorksForLookupAndSearch() throws Exception {
         final var customServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         customServer.createContext("/v1/lookup", ex -> respond(ex, StubResponse.ok("""
@@ -452,7 +508,7 @@ class MediaLookupRouteTest {
                     """.formatted(customBase, customBase));
 
             final var cfg = new KatalogConfiguration(
-                    "", "", baseUrl, baseUrl, baseUrl, baseUrl, baseUrl, baseUrl,
+                    "", "", baseUrl, baseUrl, baseUrl, baseUrl, baseUrl, baseUrl, baseUrl,
                     false, "", "", "katalog-web", tmpFile.toString());
             final var customService = new BookLookupService(jsonMapper, cfg);
             try {

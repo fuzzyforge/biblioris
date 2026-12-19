@@ -70,7 +70,8 @@ public class BookLookupService {
 
     public List<SourceInfo> listActiveSources() {
         final var list = new java.util.ArrayList<SourceInfo>();
-        list.add(new SourceInfo("bnf", "BnF SRU", "BOOK", false, true, false));
+        list.add(new SourceInfo("bnf", "BnF SRU", "BOOK", false, true, true));
+        list.add(new SourceInfo("itunes", "Apple Books / iTunes", "ALL", false, false, true));
         list.add(new SourceInfo("openlibrary", "Open Library", "BOOK", false, true, true));
         list.add(new SourceInfo("google-books", "Google Books", "BOOK", false, true, true));
         list.add(new SourceInfo("musicbrainz", "MusicBrainz", "MUSIC", false, true, true));

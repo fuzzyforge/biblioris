@@ -69,7 +69,7 @@ class OidcAuthServiceTest {
         final var port = jwksServer.getAddress().getPort();
         issuer = "http://localhost:" + port + "/realms/katalog";
         final var config = new KatalogConfiguration(
-                "", "", "", "", "", "", "", "",
+                "", "", "", "", "", "", "", "", "",
                 true, issuer, "http://127.0.0.1:" + port + "/certs", "katalog-web", "");
         authService = new OidcAuthService(config, new JsonMapperImpl(List.of(), c -> Optional.empty()));
     }

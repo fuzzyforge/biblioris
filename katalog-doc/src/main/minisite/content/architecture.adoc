@@ -48,7 +48,7 @@ Barcode lookup orchestration is handled by https://camel.apache.org/[**Apache Ca
 
 === Multi-criteria search aggregation (`direct:search-media`)
 
-In addition to barcode lookup, `GET /api/books/search` fans out across **Google Books**, **Open Library**, and **MusicBrainz** (for music or unfiltered queries), deduplicates results by ISBN or normalized `(title, author)` pair, enriches missing covers/summaries/tags across sources, and applies optional year filtering.
+In addition to barcode lookup, `GET /api/books/search` fans out in parallel across **Apple Books / iTunes** (HD covers & summaries), **BnF SRU** (French catalog & comics/BD), **Google Books**, **Open Library**, and **MusicBrainz** (for music or unfiltered queries), normalizes queries case-insensitively, deduplicates results by ISBN or normalized `(title, author)` pair, enriches missing covers/summaries/tags across sources, and applies optional year and language filtering.
 
 === Pluggable custom data sources (`KATALOG_CUSTOM_SOURCES_FILE`)
 
