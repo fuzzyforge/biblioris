@@ -12,7 +12,7 @@
 
 ## Vérifications
 
-- [ ] `mvn -f biblioris-backend/pom.xml test` passe
-- [ ] `cd biblioris-web && npm run build` passe
-- [ ] Documentation mise à jour si nécessaire (`biblioris-doc/`)
+- [ ] `mvn -f katalog-backend/pom.xml test` passe
+- [ ] `cd katalog-web && npm run build` passe
+- [ ] Documentation mise à jour si nécessaire (`katalog-doc/`)
 - [ ] Aucun secret ni fichier `.env` inclus

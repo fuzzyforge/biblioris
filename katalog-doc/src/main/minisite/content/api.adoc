@@ -1,0 +1,73 @@
+= REST API Reference
+
+All `/api/*` endpoints (except `/api/auth/config`) require an `Authorization: Bearer <access_token>` header when `katalog.oidcEnabled=true`.
+
+== Configuration & Auth
+
+|===
+| Method | Path | Description
+
+| `GET` | `/api/auth/config` | Returns `{ "enabled": true, "issuer": "...", "clientId": "..." }` to initialize the PWA.
+|===
+
+== Catalog & Barcode Lookup (Apache Camel)
+
+|===
+| Method | Path | Description
+
+| `GET` | `/api/books` | Lists all media entries in the shared catalog.
+| `GET` | `/api/books/{id}` | Retrieves a single media entry by ID.
+| `GET` | `/api/books/lookup/{code}?type=BOOK\|BD\|COMICS\|CD\|VINYL` | Queries Apache Camel routes (BnF / Open Library / Google Books / MusicBrainz / Discogs) without persisting.
+| `POST` | `/api/books/isbn/{code}?type=...` | Runs Camel lookup and persists the entry in the catalog (idempotent if already present).
+| `POST` | `/api/books` | Manually creates a media entry (`Book` JSON payload).
+|===
+
+=== Example: looking up a graphic novel or vinyl record
+
+[source,bash]
+----
+# Graphic novel (Blacksad — ISBN-13)
+curl -H "Authorization: Bearer $TOKEN" \
+  "https://katalog.example.com/api/books/lookup/9782205049657?type=BD"
+
+# Vinyl (Random Access Memories — EAN-13 / UPC-12)
+curl -H "Authorization: Bearer $TOKEN" \
+  "https://katalog.example.com/api/books/lookup/0888837168618?type=VINYL"
+----
+
+== Personal Library (`user-books`)
+
+|===
+| Method | Path | Description
+
+| `GET` | `/api/user-books` | Lists the current user's library entries.
+| `POST` | `/api/user-books/{bookId}` | Adds a catalog item to the current user's library.
+| `PUT` | `/api/user-books/{id}` | Updates status (`TO_READ`, `READING`, `READ`), rating (`1`–`5`), and `review`.
+| `DELETE` | `/api/user-books/{id}` | Removes an entry from the current user's library.
+|===
+
+== Wishlist (`wishlist`)
+
+|===
+| Method | Path | Description
+
+| `GET` | `/api/wishlist` | Lists the current user's wishlist items.
+| `POST` | `/api/wishlist/{bookId}` | Adds a media item to the wishlist.
+| `DELETE` | `/api/wishlist/{id}` | Removes an item from the wishlist.
+|===
+
+== Backend Configuration Properties
+
+|===
+| Property | Default | Description
+
+| `fusion.persistence.datasource.url` | — | PostgreSQL JDBC URL.
+| `fusion.persistence.datasource.username` | — | PostgreSQL username.
+| `fusion.persistence.datasource.password` | — | PostgreSQL password.
+| `katalog.oidcEnabled` | `false` | Enables OIDC JWT validation on the API.
+| `katalog.oidcIssuer` | — | Public OIDC issuer URL (`iss`).
+| `katalog.oidcJwksUri` | *(auto-discovery)* | Internal JWKS URL (avoids an external round-trip between containers).
+| `katalog.oidcClientId` | `katalog-web` | OIDC Client ID exposed to the PWA.
+| `katalog.googleBooksApiKey` | *(empty)* | Optional Google Books API key.
+| `katalog.discogsToken` | *(empty)* | Optional Discogs personal access token.
+|===

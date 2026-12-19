@@ -9,7 +9,7 @@ Les correctifs de sécurité sont appliqués sur la branche principale (`master`
 **Merci de ne pas ouvrir d'issue publique** pour une faille de sécurité (authentification OIDC/JWT, injection SQL, exposition de données, XSS, etc.).
 
 Utilisez de préférence le signalement privé GitHub :
-- Onglet **Security → Advisories → Report a vulnerability** sur `https://github.com/fuzzyforge/biblioris/security/advisories/new`.
+- Onglet **Security → Advisories → Report a vulnerability** sur `https://github.com/fuzzyforge/katalog/security/advisories/new`.
 
 Nous accuserons réception sous quelques jours et coordonnerons le correctif avant toute divulgation publique.
 

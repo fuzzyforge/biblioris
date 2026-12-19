@@ -1,5 +1,5 @@
 name: Proposition de fonctionnalité
-description: Suggérer une amélioration ou une nouvelle source d'enrichissement pour Biblioris
+description: Suggérer une amélioration ou une nouvelle source d'enrichissement pour Katalog
 labels: ["enhancement"]
 body:
   - type: textarea

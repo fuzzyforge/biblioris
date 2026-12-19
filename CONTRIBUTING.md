@@ -1,6 +1,6 @@
-# Contribuer à Biblioris
+# Contribuer à Katalog
 
-Merci de votre intérêt pour **Biblioris** ! Toute contribution (correction de bug, nouvelle source d'enrichissement Camel, amélioration UI/UX, documentation) est la bienvenue.
+Merci de votre intérêt pour **Katalog** ! Toute contribution (correction de bug, nouvelle source d'enrichissement Camel, amélioration UI/UX, documentation) est la bienvenue.
 
 ## Prérequis
 
@@ -11,14 +11,14 @@ Merci de votre intérêt pour **Biblioris** ! Toute contribution (correction de 
 ## Mise en place locale
 
 ```bash
-git clone https://github.com/fuzzyforge/biblioris.git
-cd biblioris
+git clone https://github.com/fuzzyforge/katalog.git
+cd katalog
 
 # Backend : lancer les tests unitaires
-mvn -f biblioris-backend/pom.xml test
+mvn -f katalog-backend/pom.xml test
 
 # Frontend PWA : installer et vérifier le build
-cd biblioris-web
+cd katalog-web
 npm ci
 npm run build
 ```
@@ -26,14 +26,14 @@ npm run build
 Pour lancer toute la stack localement (PostgreSQL + Keycloak + Backend + PWA) :
 
 ```bash
-mvn -f biblioris-backend/pom.xml clean package jib:dockerBuild
+mvn -f katalog-backend/pom.xml clean package jib:dockerBuild
 docker compose -f demo/docker-compose.yml up -d --build
 ```
 
-Pour éditer et prévisualiser la documentation (`biblioris-doc/`) en direct sur `http://localhost:4200` :
+Pour éditer et prévisualiser la documentation (`katalog-doc/`) en direct sur `http://localhost:4200` :
 
 ```bash
-mvn -f biblioris-doc/pom.xml yupiik-tools:serve-minisite
+mvn -f katalog-doc/pom.xml yupiik-tools:serve-minisite
 ```
 
 ## Conventions
@@ -46,13 +46,13 @@ mvn -f biblioris-doc/pom.xml yupiik-tools:serve-minisite
   - `infra:` Docker, déploiement, Keycloak/Pocket ID
   - `ci:` workflows GitHub Actions
   - `refactor:` / `test:` refactorisation ou tests
-- **Tests** : toute nouvelle logique backend (route Camel, parseur, sécurité OIDC) doit être couverte par un test unitaire JUnit 5 dans `biblioris-backend/src/test/`.
+- **Tests** : toute nouvelle logique backend (route Camel, parseur, sécurité OIDC) doit être couverte par un test unitaire JUnit 5 dans `katalog-backend/src/test/`.
 - **Sécurité** : ne jamais committer de secrets, clés API (Google Books, Discogs…) ou fichiers `.env`.
 
 ## Ouvrir une Pull Request
 
-1. Vérifiez que `mvn -f biblioris-backend/pom.xml test` et `cd biblioris-web && npm run build` passent sans erreur.
-2. Si votre changement impacte l'API, la configuration ou le déploiement, mettez à jour la documentation dans `biblioris-doc/src/main/minisite/content/`.
+1. Vérifiez que `mvn -f katalog-backend/pom.xml test` et `cd katalog-web && npm run build` passent sans erreur.
+2. Si votre changement impacte l'API, la configuration ou le déploiement, mettez à jour la documentation dans `katalog-doc/src/main/minisite/content/`.
 3. Ouvrez une Pull Request en remplissant le modèle proposé et en décrivant clairement le besoin et comment tester.
 
 ## Licence des contributions

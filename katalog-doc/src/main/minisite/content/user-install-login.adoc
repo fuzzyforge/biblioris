@@ -1,0 +1,36 @@
+= Install the App, Sign In & Preferences
+
+== Install Katalog on your phone (PWA)
+
+Katalog runs directly in your browser and can be installed as a standalone app on your home screen without any app store:
+
+=== On Android (Chrome / Edge / Brave)
+
+1. Open your Katalog URL (the official FuzzyForge invite-only instance at `https://katalog.duckdns.org`, or your own self-hosted instance).
+2. Tap the **`⋮`** menu in the top-right corner → **Install app** (or **Add to Home screen**).
+3. The **Katalog** icon appears alongside your apps and launches full-screen.
+
+=== On iPhone / iPad (Safari)
+
+1. Open your Katalog URL in **Safari**.
+2. Tap the **Share** button (`↑`) at the bottom → **Add to Home Screen** → **Add**.
+
+== Biometric sign-in (Passkey)
+
+Katalog uses https://webauthn.io/[**Passkeys**] (fingerprint, Face ID, or device unlock):
+
+* **First sign-in**: when creating your account (or opening your https://pocket-id.org/[Pocket ID] onboarding link), your phone or computer prompts you to register a Passkey. Confirm with your fingerprint or Face ID.
+* **Next sign-ins**: when opening Katalog, tap the biometric sign-in button to log in with a single gesture — no password required.
+* **Multiple devices**: you can register multiple devices (phone + laptop) from the **Profile** menu (round button with your initial in the top-right) → **Manage my account & Passkeys**.
+
+== Profile Menu & Preferences
+
+Click your **initial** in the top-right corner to open the Profile modal:
+
+.Profile menu, preferences, and Passkey biometric setup
+image::{minisiteBase}/images/screenshot-profile.png[Katalog Profile menu and preferences,width=100%]
+
+* **Default scanner type**: keep *Automatic (ISBN / EAN)* to let Katalog detect the media type, or force a specific type (e.g. `BD` or `Vinyl`) when scanning an entire shelf at once.
+* **Compact grid**: displays more covers per row (handy on larger screens or large collections).
+* **Show enrichment source**: toggles the small badge showing which source provided the metadata (`BnF`, `Open Library`, `MusicBrainz`…).
+* **Sign out**: cleanly terminates both your local session and SSO session.

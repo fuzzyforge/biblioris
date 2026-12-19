@@ -5,7 +5,7 @@ on:
     branches:
       - master
     paths-ignore:
-      - "biblioris-doc/**"
+      - "katalog-doc/**"
       - ".github/workflows/docs.yml"
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/PULL_REQUEST_TEMPLATE.md"
@@ -35,7 +35,7 @@ jobs:
           cache: maven
 
       - name: Run unit tests
-        run: mvn -f biblioris-backend/pom.xml test
+        run: mvn -f katalog-backend/pom.xml test
 
       - name: Build and push multi-arch image via Jib
         env:
@@ -46,8 +46,8 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             EXTRA_ARGS+=("-Djib.to.tags=${GITHUB_REF#refs/tags/}")
           fi
-          mvn -f biblioris-backend/pom.xml -Pmultiarch package jib:build -DskipTests \
-            -Dimage.name="ghcr.io/${OWNER_LOWER}/biblioris-backend:latest" \
+          mvn -f katalog-backend/pom.xml -Pmultiarch package jib:build -DskipTests \
+            -Dimage.name="ghcr.io/${OWNER_LOWER}/katalog-backend:latest" \
             "${EXTRA_ARGS[@]}" \
             -Djib.to.auth.username="${{ github.actor }}" \
             -Djib.to.auth.password="${{ secrets.GITHUB_TOKEN }}"
@@ -73,7 +73,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ghcr.io/${{ github.repository_owner }}/biblioris-web
+          images: ghcr.io/${{ github.repository_owner }}/katalog-web
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=semver,pattern={{version}}
@@ -81,7 +81,7 @@ jobs:
       - name: Build and push multi-arch image
         uses: docker/build-push-action@v7
         with:
-          context: biblioris-web
+          context: katalog-web
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
@@ -99,7 +99,7 @@ jobs:
         with:
           account: ${{ github.repository_owner }}
           token: ${{ secrets.GITHUB_TOKEN }}
-          image-names: biblioris-backend, biblioris-web
+          image-names: katalog-backend, katalog-web
           image-tags: "sha-*"
           tag-selection: tagged
           cut-off: 1s
@@ -110,7 +110,7 @@ jobs:
         with:
           account: ${{ github.repository_owner }}
           token: ${{ secrets.GITHUB_TOKEN }}
-          image-names: biblioris-backend, biblioris-web
+          image-names: katalog-backend, katalog-web
           tag-selection: untagged
           cut-off: 1m
           keep-n-most-recent: 0

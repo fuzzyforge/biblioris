@@ -1,26 +1,26 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: biblioris-postgres
+    container_name: katalog-postgres
     restart: unless-stopped
     command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=30"]
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-biblioris}
-      POSTGRES_USER: ${POSTGRES_USER:-biblioris}
+      POSTGRES_DB: ${POSTGRES_DB:-katalog}
+      POSTGRES_USER: ${POSTGRES_USER:-katalog}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD dans .env}
     volumes:
-      - biblioris_postgres_data:/var/lib/postgresql/data
-      - ../../biblioris-backend/src/main/resources/db:/docker-entrypoint-initdb.d:ro
+      - katalog_postgres_data:/var/lib/postgresql/data
+      - ../../katalog-backend/src/main/resources/db:/docker-entrypoint-initdb.d:ro
     mem_limit: 128m
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-biblioris}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-katalog}"]
       interval: 10s
       timeout: 5s
       retries: 10
 
   pocket-id:
     image: ghcr.io/pocket-id/pocket-id:v3
-    container_name: biblioris-pocket-id
+    container_name: katalog-pocket-id
     restart: unless-stopped
     environment:
       APP_URL: https://${POCKET_ID_DOMAIN:?Definir POCKET_ID_DOMAIN dans .env}
@@ -39,22 +39,22 @@ services:
       start_period: 15s
 
   backend:
-    image: ${BACKEND_IMAGE:-ghcr.io/fuzzyforge/biblioris-backend:latest}
-    container_name: biblioris-backend
+    image: ${BACKEND_IMAGE:-ghcr.io/fuzzyforge/katalog-backend:latest}
+    container_name: katalog-backend
     restart: unless-stopped
     environment:
       JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:+UseSerialGC"
-      fusion.persistence.datasource.url: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-biblioris}
-      fusion.persistence.datasource.username: ${POSTGRES_USER:-biblioris}
+      fusion.persistence.datasource.url: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-katalog}
+      fusion.persistence.datasource.username: ${POSTGRES_USER:-katalog}
       fusion.persistence.datasource.password: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD dans .env}
       fusion.persistence.datasource.driver: org.postgresql.Driver
       fusion.persistence.contextLess: "true"
-      biblioris.googleBooksApiKey: "${GOOGLE_BOOKS_API_KEY:-}"
-      biblioris.discogsToken: "${DISCOGS_TOKEN:-}"
-      biblioris.oidcEnabled: "true"
-      biblioris.oidcIssuer: "https://${POCKET_ID_DOMAIN}"
-      biblioris.oidcJwksUri: "http://pocket-id:1411/.well-known/jwks.json"
-      biblioris.oidcClientId: "${OIDC_CLIENT_ID:?Definir OIDC_CLIENT_ID dans .env}"
+      katalog.googleBooksApiKey: "${GOOGLE_BOOKS_API_KEY:-}"
+      katalog.discogsToken: "${DISCOGS_TOKEN:-}"
+      katalog.oidcEnabled: "true"
+      katalog.oidcIssuer: "https://${POCKET_ID_DOMAIN}"
+      katalog.oidcJwksUri: "http://pocket-id:1411/.well-known/jwks.json"
+      katalog.oidcClientId: "${OIDC_CLIENT_ID:?Definir OIDC_CLIENT_ID dans .env}"
     mem_limit: 320m
     depends_on:
       postgres:
@@ -63,8 +63,8 @@ services:
         condition: service_healthy
 
   web:
-    image: ${WEB_IMAGE:-ghcr.io/fuzzyforge/biblioris-web:latest}
-    container_name: biblioris-web
+    image: ${WEB_IMAGE:-ghcr.io/fuzzyforge/katalog-web:latest}
+    container_name: katalog-web
     restart: unless-stopped
     mem_limit: 48m
     depends_on:
@@ -74,14 +74,14 @@ services:
   # Demarrage : docker compose --profile caddy up -d
   caddy:
     image: caddy:2-alpine
-    container_name: biblioris-caddy
+    container_name: katalog-caddy
     restart: unless-stopped
     profiles: ["caddy"]
     ports:
       - "80:80"
       - "443:443"
     environment:
-      BIBLIORIS_DOMAIN: ${BIBLIORIS_DOMAIN:?Definir BIBLIORIS_DOMAIN dans .env}
+      KATALOG_DOMAIN: ${KATALOG_DOMAIN:?Definir KATALOG_DOMAIN dans .env}
       POCKET_ID_DOMAIN: ${POCKET_ID_DOMAIN:?Definir POCKET_ID_DOMAIN dans .env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
@@ -96,7 +96,7 @@ services:
   # Demarrage : docker compose --profile cloudflare up -d
   cloudflared:
     image: cloudflare/cloudflared:latest
-    container_name: biblioris-cloudflared
+    container_name: katalog-cloudflared
     restart: unless-stopped
     profiles: ["cloudflare"]
     command: tunnel --no-autoupdate run
@@ -108,7 +108,7 @@ services:
       - pocket-id
 
 volumes:
-  biblioris_postgres_data:
+  katalog_postgres_data:
   pocket_id_data:
   pocket_id_cache:
   caddy_data:

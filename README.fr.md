@@ -1,14 +1,14 @@
-# Biblioris
+# Katalog
 
 > [🇬🇧 English](README.md) · **🇫🇷 Français**
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Docker CI](https://github.com/fuzzyforge/biblioris/actions/workflows/docker.yml/badge.svg)](https://github.com/fuzzyforge/biblioris/actions/workflows/docker.yml)
-[![Docs](https://github.com/fuzzyforge/biblioris/actions/workflows/docs.yml/badge.svg)](https://fuzzyforge.github.io/biblioris/)
+[![Docker CI](https://github.com/fuzzyforge/katalog/actions/workflows/docker.yml/badge.svg)](https://github.com/fuzzyforge/katalog/actions/workflows/docker.yml)
+[![Docs](https://github.com/fuzzyforge/katalog/actions/workflows/docs.yml/badge.svg)](https://fuzzyforge.github.io/katalog/)
 
-**Biblioris** est une application open source et auto-hébergeable de gestion de bibliothèque personnelle multi-médias : **livres, BD, comics, CD et vinyles**.
+**Katalog** est une application open source et auto-hébergeable de gestion de bibliothèque personnelle multi-médias : **livres, BD, comics, CD et vinyles**.
 
-📖 **Documentation complète** : **[fuzzyforge.github.io/biblioris](https://fuzzyforge.github.io/biblioris/)**
+📖 **Documentation complète** : **[fuzzyforge.github.io/katalog](https://fuzzyforge.github.io/katalog/)**
 
 ---
 
@@ -43,9 +43,9 @@ flowchart LR
 
 | Dossier | Rôle |
 | --- | --- |
-| [`biblioris-backend/`](biblioris-backend/) | API REST Java 21 (**[Yupiik Fusion](https://www.yupiik.io/fusion/)**), routes d'enrichissement **[Apache Camel](https://camel.apache.org/)**, validation OIDC JWT, persistance **[PostgreSQL](https://www.postgresql.org/)**, build OCI via **[Jib](https://github.com/GoogleContainerTools/jib)** |
-| [`biblioris-web/`](biblioris-web/) | PWA **[React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) + [Vite 6](https://vite.dev/)**, scanner caméra [html5-qrcode](https://github.com/mebjas/html5-qrcode), client OIDC PKCE |
-| [`biblioris-doc/`](biblioris-doc/) | Documentation [AsciiDoc](https://asciidoc.org/) générée avec **[Yupiik Tools Maven Plugin (`minisite`)](https://www.yupiik.io/tools-maven-plugin/)** et publiée sur [GitHub Pages](https://pages.github.com/) |
+| [`katalog-backend/`](katalog-backend/) | API REST Java 21 (**[Yupiik Fusion](https://www.yupiik.io/fusion/)**), routes d'enrichissement **[Apache Camel](https://camel.apache.org/)**, validation OIDC JWT, persistance **[PostgreSQL](https://www.postgresql.org/)**, build OCI via **[Jib](https://github.com/GoogleContainerTools/jib)** |
+| [`katalog-web/`](katalog-web/) | PWA **[React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) + [Vite 6](https://vite.dev/)**, scanner caméra [html5-qrcode](https://github.com/mebjas/html5-qrcode), client OIDC PKCE |
+| [`katalog-doc/`](katalog-doc/) | Documentation [AsciiDoc](https://asciidoc.org/) générée avec **[Yupiik Tools Maven Plugin (`minisite`)](https://www.yupiik.io/tools-maven-plugin/)** et publiée sur [GitHub Pages](https://pages.github.com/) |
 | [`demo/`](demo/) | Stack [Docker Compose](https://docs.docker.com/compose/) locale clé en main avec **[Keycloak 26.1](https://www.keycloak.org/)** (thème `fuzzyforge` + Passkeys) |
 | [`deploy/pi/`](deploy/pi/) | Stack de production ARM64/AMD64 avec **[Pocket ID v3](https://pocket-id.org/)** + **[Caddy](https://caddyserver.com/)** (HTTPS [Let's Encrypt](https://letsencrypt.org/)) ou **[Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)** |
 
@@ -57,17 +57,17 @@ Prérequis : JDK 21, Maven 3.9+, Docker & Docker Compose.
 
 ```bash
 # 1. Construire l'image Docker du backend
-mvn -f biblioris-backend/pom.xml clean package jib:dockerBuild
+mvn -f katalog-backend/pom.xml clean package jib:dockerBuild
 
 # 2. Lancer la stack de démo (PostgreSQL + Keycloak + Backend + PWA)
 docker compose -f demo/docker-compose.yml up -d --build
 ```
 
-- **PWA Biblioris** : `http://localhost:3000` (compte de démo : `loris` / `biblioris`, ou création de compte libre avec Passkey)
+- **PWA Katalog** : `http://localhost:3000` (compte de démo : `loris` / `katalog`, ou création de compte libre avec Passkey)
 - **Keycloak SSO** : `http://localhost:8185`
 - **API Backend** : `http://localhost:8088/api`
 
-Pour déployer en production (Raspberry Pi 3 B+ / serveur maison / VPS) avec les images multi-arch `ghcr.io/fuzzyforge/biblioris-{backend,web}:latest`, voir le [guide de déploiement](deploy/pi/README.md) ou la [documentation en ligne](https://fuzzyforge.github.io/biblioris/deployment-pi.html).
+Pour déployer en production (Raspberry Pi 3 B+ / serveur maison / VPS) avec les images multi-arch `ghcr.io/fuzzyforge/katalog-{backend,web}:latest`, voir le [guide de déploiement](deploy/pi/README.md) ou la [documentation en ligne](https://fuzzyforge.github.io/katalog/deployment-pi.html).
 
 ---
 
@@ -75,13 +75,13 @@ Pour déployer en production (Raspberry Pi 3 B+ / serveur maison / VPS) avec les
 
 ```bash
 # Tests unitaires backend (routes Camel + validation OIDC)
-mvn -f biblioris-backend/pom.xml test
+mvn -f katalog-backend/pom.xml test
 
 # Build & vérification TypeScript de la PWA
-cd biblioris-web && npm ci && npm run build
+cd katalog-web && npm ci && npm run build
 
 # Prévisualisation locale de la documentation (http://localhost:4200)
-mvn -f biblioris-doc/pom.xml yupiik-tools:serve-minisite
+mvn -f katalog-doc/pom.xml yupiik-tools:serve-minisite
 ```
 
 ---

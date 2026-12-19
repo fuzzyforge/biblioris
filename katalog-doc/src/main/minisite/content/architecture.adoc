@@ -1,0 +1,51 @@
+= Architecture & Components
+
+== Overview
+
+Katalog is structured around three independent layers:
+
+[source,text]
+----
+[ Browser / Mobile PWA ]
+   │  HTTPS (Caddy / Nginx)
+   ├── /api/*  ──▶ [ katalog-backend (Yupiik Fusion 1.3 + Apache Camel 4.24) ]
+   │                   ├── PostgreSQL 16 (catalog, library, wishlist)
+   │                   ├── JWKS / OIDC Discovery ──▶ [ Pocket ID / Keycloak ]
+   │                   └── Apache Camel HTTP routes:
+   │                         ├── ISBN ──▶ BnF SRU ──▶ Open Library ──▶ Google Books
+   │                         └── EAN/UPC ──▶ MusicBrainz (throttle 1 req/s) ──▶ Discogs
+   └── /*      ──▶ [ katalog-web (React 19 + Vite PWA + html5-qrcode) ]
+----
+
+== Backend (`katalog-backend`)
+
+* **Framework**: https://www.yupiik.io/fusion/[**Yupiik Fusion 1.3**] (embedded Apache Tomcat 11 HTTP server, compile-time CDI, JSON-B/JSON-P, lightweight JDBC persistence without heavy ORM).
+* **Database**: https://www.postgresql.org/[**PostgreSQL 16**], schema initialized automatically via `katalog-backend/src/main/resources/db/init.sql`:
+  * `books`: shared media catalog (`type`: `BOOK`, `BD`, `COMICS`, `CD`, `VINYL`, `series`, `volume`, `source`, `isbn`, `cover_url`…).
+  * `user_books`: per-user personal library (`user_id`, `status`: `TO_READ` / `READING` / `READ`, 1–5 rating, review, added timestamp).
+  * `wishlist`: per-user wishlist with one-click move to library.
+* **Memory footprint**: ~220–280 MB in production (`-Xmx224m -XX:+UseSerialGC`), ~2 seconds startup.
+
+== Multi-source enrichment with Apache Camel
+
+Barcode lookup orchestration is handled by https://camel.apache.org/[**Apache Camel 4.24 LTS**] (`MediaLookupRouteBuilder` + `MediaParsers`):
+
+=== Books / BD / Comics chain (ISBN-10 / ISBN-13: `978*` / `979*`)
+
+1. https://www.bnf.fr/fr/api-et-jeux-de-donnees[**BnF SRU**] (French National Library): great coverage for European/French books & BD, extracting title, author, publisher, series, and volume.
+2. https://openlibrary.org/developers/api[**Open Library**]: fast international fallback for covers and missing metadata.
+3. https://developers.google.com/books[**Google Books**]: second fallback (optional API key via `katalog.googleBooksApiKey`).
+
+=== Music chain (CDs / Vinyls: non-ISBN EAN-13 / UPC-12)
+
+1. https://musicbrainz.org/doc/MusicBrainz_API[**MusicBrainz**]:
+   * Automatic rate-limit compliance via `throttle(1)` (1 request/second) and compliant `User-Agent`.
+   * Dual query `barcode:<ean13> OR barcode:<upc12>` to handle US barcodes padded with a leading `0`.
+   * Cover art fetched from https://coverartarchive.org/[**Cover Art Archive**].
+2. https://www.discogs.com/developers[**Discogs**]: optional fallback when a personal token is configured (`katalog.discogsToken`).
+
+== PWA Frontend (`katalog-web`)
+
+* **Stack**: https://react.dev/[React 19], https://www.typescriptlang.org/[TypeScript], https://vite.dev/[Vite 6], https://vite-pwa-org.netlify.app/[`vite-plugin-pwa`] (Service Worker with `skipWaiting` + `clientsClaim`), served by https://nginx.org/[Nginx].
+* **Scanner**: live camera barcode scanning via https://github.com/mebjas/html5-qrcode[`html5-qrcode`] (EAN-13, EAN-8, UPC-A, ISBN) plus manual barcode lookup and custom item creation.
+* **Local preferences**: default scanner media type, compact grid toggle, enrichment source badge toggle.

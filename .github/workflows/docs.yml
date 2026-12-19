@@ -5,7 +5,7 @@ on:
     branches:
       - master
     paths:
-      - "biblioris-doc/**"
+      - "katalog-doc/**"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -41,12 +41,12 @@ jobs:
         run: |
           BASE_URL="${{ steps.pages.outputs.base_url }}"
           BASE_URL="${BASE_URL%/}"
-          mvn -f biblioris-doc/pom.xml package -Dminisite.base="${BASE_URL}"
+          mvn -f katalog-doc/pom.xml package -Dminisite.base="${BASE_URL}"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: biblioris-doc/target/minisite
+          path: katalog-doc/target/minisite
 
   deploy:
     name: Deploy to GitHub Pages

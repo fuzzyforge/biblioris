@@ -1,25 +1,25 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: biblioris-postgres
+    container_name: katalog-postgres
     environment:
-      POSTGRES_DB: biblioris
-      POSTGRES_USER: biblioris
-      POSTGRES_PASSWORD: biblioris
+      POSTGRES_DB: katalog
+      POSTGRES_USER: katalog
+      POSTGRES_PASSWORD: katalog
     ports:
       - "5433:5432"
     volumes:
-      - biblioris_postgres_data:/var/lib/postgresql/data
-      - ../biblioris-backend/src/main/resources/db:/docker-entrypoint-initdb.d
+      - katalog_postgres_data:/var/lib/postgresql/data
+      - ../katalog-backend/src/main/resources/db:/docker-entrypoint-initdb.d
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U biblioris"]
+      test: ["CMD-SHELL", "pg_isready -U katalog"]
       interval: 5s
       timeout: 5s
       retries: 10
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.1
-    container_name: biblioris-keycloak
+    container_name: katalog-keycloak
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
@@ -34,22 +34,22 @@ services:
       - ./keycloak/themes/fuzzyforge:/opt/keycloak/themes/fuzzyforge:ro
 
   backend:
-    image: fuzzyforge/biblioris-backend:0.1.0-SNAPSHOT
-    container_name: biblioris-backend
+    image: fuzzyforge/katalog-backend:0.1.0-SNAPSHOT
+    container_name: katalog-backend
     ports:
       - "8088:8080"
     environment:
-      fusion.persistence.datasource.url: jdbc:postgresql://postgres:5432/biblioris
-      fusion.persistence.datasource.username: biblioris
-      fusion.persistence.datasource.password: biblioris
+      fusion.persistence.datasource.url: jdbc:postgresql://postgres:5432/katalog
+      fusion.persistence.datasource.username: katalog
+      fusion.persistence.datasource.password: katalog
       fusion.persistence.datasource.driver: org.postgresql.Driver
       fusion.persistence.contextLess: "true"
-      biblioris.googleBooksApiKey: "${GOOGLE_BOOKS_API_KEY:-}"
-      biblioris.discogsToken: "${DISCOGS_TOKEN:-}"
-      biblioris.oidcEnabled: "${OIDC_ENABLED:-true}"
-      biblioris.oidcIssuer: "${OIDC_ISSUER:-http://localhost:8185/realms/biblioris}"
-      biblioris.oidcJwksUri: "${OIDC_JWKS_URI:-http://keycloak:8080/realms/biblioris/protocol/openid-connect/certs}"
-      biblioris.oidcClientId: "${OIDC_CLIENT_ID:-biblioris-web}"
+      katalog.googleBooksApiKey: "${GOOGLE_BOOKS_API_KEY:-}"
+      katalog.discogsToken: "${DISCOGS_TOKEN:-}"
+      katalog.oidcEnabled: "${OIDC_ENABLED:-true}"
+      katalog.oidcIssuer: "${OIDC_ISSUER:-http://localhost:8185/realms/katalog}"
+      katalog.oidcJwksUri: "${OIDC_JWKS_URI:-http://keycloak:8080/realms/katalog/protocol/openid-connect/certs}"
+      katalog.oidcClientId: "${OIDC_CLIENT_ID:-katalog-web}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -57,12 +57,12 @@ services:
         condition: service_started
 
   web:
-    build: ../biblioris-web
-    container_name: biblioris-web
+    build: ../katalog-web
+    container_name: katalog-web
     ports:
       - "3000:80"
     depends_on:
       - backend
 
 volumes:
-  biblioris_postgres_data:
+  katalog_postgres_data:

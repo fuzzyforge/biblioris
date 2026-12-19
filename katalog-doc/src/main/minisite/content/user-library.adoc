@@ -1,0 +1,51 @@
+= Scan, Filter, Rate & Wishlist
+
+== Add a media item
+
+Open the **Scanner / Add** tab:
+
+.Scanner / Add tab: camera scanning, barcode lookup, and manual entry
+image::{minisiteBase}/images/screenshot-scanner.png[Scanner and manual entry in Katalog,width=100%]
+
+=== 1. Camera barcode scan (fastest)
+
+1. Select a media type (or keep **Auto**).
+2. Tap **Camera** and grant camera permission.
+3. Point at the barcode on the back of your book, BD, comic, CD, or vinyl record.
+4. Katalog automatically queries multiple public databases (https://www.bnf.fr/fr/api-et-jeux-de-donnees[BnF], https://openlibrary.org/developers/api[Open Library], https://developers.google.com/books[Google Books] for books/BD; https://musicbrainz.org/doc/MusicBrainz_API[MusicBrainz] and https://www.discogs.com/developers[Discogs] for CDs/vinyls) and displays the pre-filled card.
+5. Click **Add to my library** or **Add to wishlist**.
+
+=== 2. Manual barcode lookup
+
+If the barcode is damaged or you don't have a camera handy, type the ISBN (10 or 13 digits) or EAN/UPC directly in the search field and click **Search**.
+
+=== 3. Manual creation
+
+For rare editions, indie vinyls, or items not listed in public databases, use the **Manual add** form (title, author/artist, type, publisher/label, series, volume, year).
+
+== Browse and filter your library
+
+In the **Library** tab:
+
+* **Search bar**: filters in real time by title, author/artist, publisher, or barcode.
+* **Type filters**: `All`, `Book`, `BD`, `Comics`, `CD`, `Vinyl`.
+* **Status filters**: `All statuses`, `To discover`, `In progress`, `Finished`.
+
+== Rate, review, and update an item
+
+Click any cover in your library to open its detail modal:
+
+.Media detail modal with status, 5-star rating, and personal review
+image::{minisiteBase}/images/screenshot-detail.png[Media detail modal in Katalog,width=100%]
+
+* Update the **status** (`To discover`, `In progress`, `Finished`).
+* Assign a **1 to 5 star rating**.
+* Write a personal **review / notes**.
+* Click **Save** (or remove the item from your library).
+
+== Manage your Wishlist
+
+The **Wishlist** tab lists everything you plan to acquire:
+
+* Once you buy or receive an item, click **Acquired** to move it straight into your library and remove it from the wishlist in one click.
+* Click the trash icon to remove an item from the wishlist.

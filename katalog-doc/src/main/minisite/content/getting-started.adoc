@@ -1,0 +1,63 @@
+= Local Quick Start
+
+**Katalog** is an open-source multi-media personal library manager (**books, BD, comics, CDs, and vinyls**). It combines:
+
+* A lightweight Java 21 backend built with https://www.yupiik.io/fusion/[**Yupiik Fusion 1.3**] and https://www.postgresql.org/[**PostgreSQL 16**]
+* A multi-source metadata enrichment pipeline powered by https://camel.apache.org/[**Apache Camel 4.24**]
+* An installable **PWA** (https://react.dev/[React 19] / https://vite.dev/[Vite]) with live camera barcode scanning (https://github.com/mebjas/html5-qrcode[`html5-qrcode`])
+* IdP-agnostic **https://openid.net/developers/how-connect-works/[OIDC] SSO + https://webauthn.io/[Passkeys] (biometrics)** supporting https://pocket-id.org/[**Pocket ID**] or https://www.keycloak.org/[**Keycloak**]
+
+== Prerequisites
+
+* JDK 21 and Maven 3.9+
+* Node.js 22+ (for local frontend development outside Docker)
+* https://docs.docker.com/compose/[Docker & Docker Compose]
+
+== Start the local demo stack (with Keycloak)
+
+The `demo/` directory provides a turnkey local stack (PostgreSQL, Keycloak 26.1 pre-configured with the `fuzzyforge` theme, backend, and PWA):
+
+[source,bash]
+----
+# 1. Build the backend Docker image
+mvn -f katalog-backend/pom.xml clean package jib:dockerBuild
+
+# 2. Start all services
+docker compose -f demo/docker-compose.yml up -d --build
+----
+
+Once running:
+
+|===
+| Service | Local URL
+
+| **Katalog PWA** | `http://localhost:3000`
+| **Backend API** | `http://localhost:8088/api`
+| **Keycloak SSO** | `http://localhost:8185` (realm `katalog`)
+| **PostgreSQL** | `localhost:5433` (`katalog` / `katalog`)
+|===
+
+A demo account is pre-seeded in Keycloak: `loris` / `katalog`. Self-registration with automatic Passkey setup is also enabled.
+
+== Run the test suite
+
+[source,bash]
+----
+# Backend unit tests (Camel routes + OIDC JWT validation)
+mvn -f katalog-backend/pom.xml test
+
+# PWA TypeScript check + production build
+cd katalog-web && npm ci && npm run build
+----
+
+== Test on a physical phone over USB
+
+To test the camera scanner and mobile biometrics against the local stack without HTTPS:
+
+[source,bash]
+----
+adb reverse tcp:3000 tcp:3000
+adb reverse tcp:8185 tcp:8185
+----
+
+Then open `http://localhost:3000` on your phone (Chrome treats `localhost` as a secure context for WebAuthn and `getUserMedia`).

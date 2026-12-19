@@ -1,0 +1,49 @@
+= CI/CD & Documentation
+
+== Multi-arch Docker publishing (`ghcr.io`)
+
+The `.github/workflows/docker.yml` workflow runs automatically via https://github.com/features/actions[GitHub Actions] on every push to `master` (ignoring docs-only changes), on `v*` tags, or manually (`workflow_dispatch`):
+
+* **`backend` job**:
+  1. Runs unit tests (`mvn test`).
+  2. Builds and pushes a **multi-arch (`linux/amd64` + `linux/arm64`)** OCI image via https://github.com/GoogleContainerTools/jib[**Jib**] (`-Pmultiarch`) to https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry[`ghcr.io/fuzzyforge/katalog-backend:latest`].
+* **`web` job**:
+  1. Compiles the PWA natively on the runner (`FROM --platform=$BUILDPLATFORM node:22-alpine`).
+  2. Publishes the **multi-arch (`linux/amd64` + `linux/arm64`)** https://nginx.org/[Nginx] image to `ghcr.io/fuzzyforge/katalog-web:latest`.
+* **`cleanup` job**: automatically prunes old tags and orphaned untagged manifests via https://github.com/snok/container-retention-policy[`snok/container-retention-policy`] so only `:latest` is retained.
+
+== Direct deployment script (without GHCR)
+
+To cross-build locally and stream ARM64 images directly over SSH to the Raspberry Pi:
+
+[source,bash]
+----
+./deploy/pi/deploy.sh            # backend + web
+./deploy/pi/deploy.sh backend    # backend only
+./deploy/pi/deploy.sh web        # PWA only
+----
+
+== Yupiik Minisite Documentation & GitHub Pages
+
+This bilingual documentation (English at `/`, French at `/fr/`) is written in https://asciidoc.org/[**AsciiDoc**] under `katalog-doc/src/main/minisite/` and `katalog-doc/src/main/minisite-fr/`, and built with https://www.yupiik.io/tools-maven-plugin/[**`yupiik-tools-maven-plugin`**] (`minisite`).
+
+=== Local live preview
+
+[source,bash]
+----
+mvn -f katalog-doc/pom.xml yupiik-tools:serve-minisite
+----
+
+The English site is served at `http://localhost:4200`.
+
+=== Static build (EN + FR)
+
+[source,bash]
+----
+mvn -f katalog-doc/pom.xml package
+# Generates EN in katalog-doc/target/minisite/ and FR in katalog-doc/target/minisite/fr/
+----
+
+=== Automatic GitHub Pages deployment
+
+The `.github/workflows/docs.yml` workflow builds both languages and deploys them to https://pages.github.com/[**GitHub Pages**] (`https://fuzzyforge.github.io/katalog/`) whenever `katalog-doc/` changes on `master`.

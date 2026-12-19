@@ -1,0 +1,16 @@
+= Documentation Technique & Développeur
+:minisite-index: 200
+:minisite-index-title: Documentation Technique
+:minisite-index-description: Architecture (Yupiik Fusion, Apache Camel), SSO OIDC, API REST, déploiement Raspberry Pi ARM64 et CI/CD.
+:minisite-index-icon: code
+
+Cette section couvre l'architecture interne de **Katalog**, son développement local, ses endpoints REST, son déploiement auto-hébergé et ses pipelines CI/CD.
+
+== Sommaire technique
+
+* xref:getting-started.adoc[Démarrage rapide (développement local)] — Prérequis, stack Docker Compose `demo/` (Keycloak), tests unitaires et test USB sur mobile.
+* xref:architecture.adoc[Architecture & Apache Camel] — Backend Yupiik Fusion 1.3, PostgreSQL 16, routes d'enrichissement Camel 4.24 (BnF, Open Library, Google Books, MusicBrainz, Discogs) et PWA React/Vite.
+* xref:authentication.adoc[SSO OIDC & Biométrie (Passkeys)] — Flux PKCE `S256`, validation JWT `RS256`/JWKS agnostique de l'IdP, Pocket ID v3 et Keycloak 26.1.
+* xref:api.adoc[Référence API REST & Configuration] — Endpoints `/api/*`, exemples `curl` et propriétés de configuration.
+* xref:deployment-pi.adoc[Déploiement Raspberry Pi & Production] — Auto-hébergement ARM64 sur Raspberry Pi 3 B+ (~488 Mo RAM), Caddy HTTPS / Cloudflare Tunnel, NAT/PAT et sauvegardes.
+* xref:cicd.adoc[CI/CD & Documentation] — Publication multi-arch `ghcr.io` avec purge automatique, script `deploy.sh` et génération Yupiik Minisite sur GitHub Pages.

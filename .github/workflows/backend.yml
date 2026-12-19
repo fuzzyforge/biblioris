@@ -5,10 +5,10 @@ on:
     branches:
       - master
     paths:
-      - 'biblioris-backend/**'
+      - 'katalog-backend/**'
   pull_request:
     paths:
-      - 'biblioris-backend/**'
+      - 'katalog-backend/**'
 
 jobs:
   build:
@@ -27,5 +27,5 @@ jobs:
           cache: maven
 
       - name: Build
-        working-directory: biblioris-backend
+        working-directory: katalog-backend
         run: mvn verify --batch-mode --no-transfer-progress

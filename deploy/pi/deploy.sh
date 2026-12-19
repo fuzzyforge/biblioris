@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Deploiement / mise a jour de Biblioris sur Raspberry Pi (ARM64) depuis le PC de dev.
+# Deploiement / mise a jour de Katalog sur Raspberry Pi (ARM64) depuis le PC de dev.
 # Usage :
 #   ./deploy/pi/deploy.sh            # backend + web + compose up
 #   ./deploy/pi/deploy.sh backend    # backend uniquement
@@ -9,12 +9,12 @@ set -euo pipefail
 #
 # Variables optionnelles :
 #   PI_HOST=lobtx@192.168.1.11
-#   PI_DIR=~/projets/biblioris
+#   PI_DIR=~/projets/katalog
 #   COMPOSE_PROFILE=caddy            # ou cloudflare
 
 TARGET="${1:-all}"
 PI_HOST="${PI_HOST:-lobtx@192.168.1.11}"
-PI_DIR="${PI_DIR:-~/projets/biblioris}"
+PI_DIR="${PI_DIR:-~/projets/katalog}"
 COMPOSE_PROFILE="${COMPOSE_PROFILE:-caddy}"
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -23,22 +23,22 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 build_and_push_backend() {
   echo "==> [backend] Build Maven + Jib ARM64..."
-  mvn -f "$REPO_ROOT/biblioris-backend/pom.xml" clean package jib:buildTar \
+  mvn -f "$REPO_ROOT/katalog-backend/pom.xml" clean package jib:buildTar \
     -Dimage.arch=arm64 \
-    -Dimage.name=ghcr.io/fuzzyforge/biblioris-backend:latest \
+    -Dimage.name=ghcr.io/fuzzyforge/katalog-backend:latest \
     -DskipTests -q
   echo "==> [backend] Envoi et chargement sur $PI_HOST..."
-  ssh "$PI_HOST" "docker load" < "$REPO_ROOT/biblioris-backend/target/jib-image.tar"
-  rm -f "$REPO_ROOT/biblioris-backend/target/jib-image.tar"
+  ssh "$PI_HOST" "docker load" < "$REPO_ROOT/katalog-backend/target/jib-image.tar"
+  rm -f "$REPO_ROOT/katalog-backend/target/jib-image.tar"
 }
 
 build_and_push_web() {
   echo "==> [web] Build Vite PWA..."
-  (cd "$REPO_ROOT/biblioris-web" && npm run build)
+  (cd "$REPO_ROOT/katalog-web" && npm run build)
 
   echo "==> [web] Build image Nginx ARM64..."
   mkdir -p "$TMP_DIR/web-ctx"
-  cp -r "$REPO_ROOT/biblioris-web/dist" "$REPO_ROOT/biblioris-web/nginx.conf" "$TMP_DIR/web-ctx/"
+  cp -r "$REPO_ROOT/katalog-web/dist" "$REPO_ROOT/katalog-web/nginx.conf" "$TMP_DIR/web-ctx/"
   cat > "$TMP_DIR/web-ctx/Dockerfile" <<'EOF'
 FROM nginx:1.27-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
@@ -46,12 +46,12 @@ COPY dist /usr/share/nginx/html
 EXPOSE 80
 EOF
   docker buildx build --platform linux/arm64 \
-    -t ghcr.io/fuzzyforge/biblioris-web:latest \
-    --output "type=docker,dest=$TMP_DIR/biblioris-web-arm64.tar" \
+    -t ghcr.io/fuzzyforge/katalog-web:latest \
+    --output "type=docker,dest=$TMP_DIR/katalog-web-arm64.tar" \
     "$TMP_DIR/web-ctx"
 
   echo "==> [web] Envoi et chargement sur $PI_HOST..."
-  ssh "$PI_HOST" "docker load" < "$TMP_DIR/biblioris-web-arm64.tar"
+  ssh "$PI_HOST" "docker load" < "$TMP_DIR/katalog-web-arm64.tar"
 }
 
 case "$TARGET" in

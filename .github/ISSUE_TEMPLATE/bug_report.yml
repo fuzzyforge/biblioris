@@ -1,5 +1,5 @@
 name: Rapport de bug
-description: Signaler un dysfonctionnement dans Biblioris (backend, PWA, scanner, SSO, déploiement)
+description: Signaler un dysfonctionnement dans Katalog (backend, PWA, scanner, SSO, déploiement)
 labels: ["bug"]
 body:
   - type: textarea

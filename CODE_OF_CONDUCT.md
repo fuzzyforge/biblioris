@@ -4,7 +4,7 @@ Ce projet adhère aux principes du **Contributor Covenant (v2.1)**.
 
 ## Notre engagement
 
-Nous nous engageons à faire de la participation à **Biblioris** une expérience accueillante, respectueuse et exempte de harcèlement pour toute personne, quel que soit son niveau d'expérience, son origine ou son identité.
+Nous nous engageons à faire de la participation à **Katalog** une expérience accueillante, respectueuse et exempte de harcèlement pour toute personne, quel que soit son niveau d'expérience, son origine ou son identité.
 
 ## Comportements attendus
 

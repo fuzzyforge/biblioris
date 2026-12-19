@@ -1,0 +1,22 @@
+= User Guide
+:minisite-index: 100
+:minisite-index-title: User Guide
+:minisite-index-description: Install the PWA on mobile, sign in with biometrics (Passkey), scan barcodes, and manage your library (books, BD, comics, CDs, vinyls).
+:minisite-index-icon: book-open
+
+Welcome to **Katalog**, your personal multi-media library manager (**books, graphic novels / BD, comics, CDs, and vinyl records**).
+
+.Katalog main library view
+image::{minisiteBase}/images/screenshot-library.png[Katalog main library view,width=100%]
+
+== What can you do with Katalog?
+
+* **Scan your media in 2 seconds** using your phone's camera: title, author/artist, cover art, publisher/label, and volume are filled in automatically.
+* **Track your reading and listening**: status (`To discover`, `In progress`, `Finished`), 5-star rating, and personal review.
+* **Manage your wishlist**: save titles you want to acquire and move them to your library in one click once purchased.
+* **Sign in without a password**: use your fingerprint or Face ID (https://webauthn.io/[**Passkey**]) to access your library in a single tap.
+
+== Browse the guide
+
+* xref:user-install-login.adoc[Install the app, Sign In & Preferences] — Add Katalog to your home screen (Android / iOS), enable biometrics, and customize the display.
+* xref:user-library.adoc[Scan, Filter, Rate & Wishlist] — Use the camera scanner, add custom items manually, filter your collection, and manage your wishlist.

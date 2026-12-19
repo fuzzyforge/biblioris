@@ -1,4 +1,4 @@
-{$BIBLIORIS_DOMAIN} {
+{$KATALOG_DOMAIN} {
     reverse_proxy web:80
 }
 
