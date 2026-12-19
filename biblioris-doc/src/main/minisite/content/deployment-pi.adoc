@@ -1,8 +1,4 @@
 = Déploiement Raspberry Pi & Prod
-:minisite-index: 500
-:minisite-index-title: Déploiement Pi & Prod
-:minisite-index-description: Auto-hébergement ARM64 sur Raspberry Pi 3 B+ (~488 Mo RAM) avec Pocket ID et Caddy HTTPS.
-:minisite-index-icon: server
 
 Le dossier `deploy/pi/` fournit une stack de production optimisée pour un **Raspberry Pi 3 B+ (1 Go de RAM)** sous **Raspberry Pi OS Lite 64-bit (`aarch64`)**, qui consomme **~488 Mo de RAM** au total pour les 5 conteneurs :
 

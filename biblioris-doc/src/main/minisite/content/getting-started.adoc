@@ -1,8 +1,4 @@
-= Démarrage rapide
-:minisite-index: 100
-:minisite-index-title: Démarrage rapide
-:minisite-index-description: Lancer Biblioris en local avec Docker Compose et scanner un premier média.
-:minisite-index-icon: rocket
+= Démarrage rapide (développement local)
 
 **Biblioris** est une application open source de gestion de bibliothèque personnelle multi-médias (**livres, BD, comics, CD et vinyles**). Elle combine :
 

@@ -1,8 +1,4 @@
 = Référence API REST
-:minisite-index: 400
-:minisite-index-title: API REST
-:minisite-index-description: Endpoints backend, paramètres, exemples curl et variables de configuration.
-:minisite-index-icon: code
 
 Toutes les routes `/api/*` (hormis `/api/auth/config`) exigent un en-tête `Authorization: Bearer <access_token>` lorsque `biblioris.oidcEnabled=true`.
 

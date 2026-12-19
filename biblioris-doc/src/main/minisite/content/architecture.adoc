@@ -1,8 +1,4 @@
 = Architecture & Briques
-:minisite-index: 200
-:minisite-index-title: Architecture
-:minisite-index-description: Vue d'ensemble des composants, du routage Apache Camel et du modèle multi-médias.
-:minisite-index-icon: sitemap
 
 == Vue d'ensemble
 

@@ -1,8 +1,4 @@
 = CI/CD & Documentation
-:minisite-index: 600
-:minisite-index-title: CI/CD & Docs
-:minisite-index-description: Publication multi-arch sur GitHub Container Registry et génération du site Yupiik Minisite sur GitHub Pages.
-:minisite-index-icon: cogs
 
 == Publication des images Docker (`ghcr.io`)
 

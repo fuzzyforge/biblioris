@@ -1,8 +1,4 @@
 = SSO OIDC & Biométrie (Passkeys)
-:minisite-index: 300
-:minisite-index-title: Authentification & SSO
-:minisite-index-description: Flux OIDC PKCE, validation JWT RS256/JWKS et compatibilité Pocket ID / Keycloak.
-:minisite-index-icon: lock
 
 Biblioris s'appuie sur le standard **OpenID Connect (OIDC)** afin de rester totalement indépendant du fournisseur d'identité : tu peux utiliser **Pocket ID** (recommandé sur Raspberry Pi / petite machine) ou **Keycloak** (démo locale ou gros serveur) sans modifier une seule ligne de code.
 
