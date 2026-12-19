@@ -4,6 +4,13 @@ on:
   push:
     branches:
       - master
+    paths-ignore:
+      - "biblioris-doc/**"
+      - ".github/workflows/docs.yml"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/PULL_REQUEST_TEMPLATE.md"
+      - "*.md"
+      - "LICENSE"
     tags:
       - "v*"
   workflow_dispatch:
@@ -91,7 +98,7 @@ jobs:
     needs: [backend, web]
     steps:
       - name: Keep latest, release tags and last 5 sha-* builds
-        uses: snok/container-retention-policy@v3
+        uses: snok/container-retention-policy@v3.1.0
         with:
           image-names: biblioris-backend, biblioris-web
           cut-off: 7 days ago UTC
