@@ -68,4 +68,13 @@ public class UserBookRepository {
         return txMgr.write(connection ->
                 database.update(connection, userBook));
     }
+
+    public void delete(final String userId, final String id) {
+        txMgr.write(connection -> {
+            database.execute(connection,
+                    "DELETE FROM user_books WHERE user_id = ? AND id = ?",
+                    b -> b.bind(userId).bind(id));
+            return null;
+        });
+    }
 }

@@ -103,6 +103,16 @@ export const api = {
     return handleJson<UserMedia>(res);
   },
 
+  removeFromLibrary: async (id: string): Promise<void> => {
+    const res = await fetch(`${API_BASE}/api/user-books/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    });
+    if (!res.ok && res.status !== 204) {
+      throw new Error(`Erreur HTTP ${res.status}`);
+    }
+  },
+
   getWishlist: async (): Promise<WishlistItem[]> => {
     const res = await fetch(`${API_BASE}/api/wishlist`, { headers: authHeaders() });
     return handleJson<WishlistItem[]>(res);

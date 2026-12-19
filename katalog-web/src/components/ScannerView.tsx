@@ -16,9 +16,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
-import { Camera, CameraOff, Heart, Plus, Search } from 'lucide-react';
+import { Camera, CameraOff, Heart, Loader2, PenLine, Plus, Search } from 'lucide-react';
 import { api } from '../api';
 import { MEDIA_LABELS, SOURCE_LABELS, type MediaItem, type MediaType } from '../types';
+import { MediaCover } from './MediaCover';
 
 interface ScannerViewProps {
   defaultType?: MediaType | '';
@@ -35,6 +36,7 @@ export function ScannerView({ defaultType = '', onAdded, onError }: ScannerViewP
   const [loading, setLoading] = useState(false);
   const [found, setFound] = useState<MediaItem | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [showManual, setShowManual] = useState(false);
 
   // Formulaire manuel
   const [manualTitle, setManualTitle] = useState('');
@@ -101,8 +103,10 @@ export function ScannerView({ defaultType = '', onAdded, onError }: ScannerViewP
       const item = await api.lookupBarcode(clean, type);
       if (item) {
         setFound(item);
+        setShowManual(false);
       } else {
         setNotFound(true);
+        setShowManual(true);
         setManualType(type ?? (clean.startsWith('978') || clean.startsWith('979') ? 'BOOK' : 'CD'));
       }
     } catch (err) {
@@ -162,11 +166,11 @@ export function ScannerView({ defaultType = '', onAdded, onError }: ScannerViewP
 
   const handleCreateManual = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!barcode.trim() || !manualTitle.trim()) return;
+    if (!manualTitle.trim()) return;
     setLoading(true);
     try {
       const created = await api.createManual({
-        isbn: barcode.trim(),
+        isbn: barcode.trim() || `MANUAL-${Date.now()}`,
         title: manualTitle.trim(),
         author: manualAuthor.trim() || 'Inconnu',
         publisher: manualPublisher.trim() || null,
@@ -179,6 +183,7 @@ export function ScannerView({ defaultType = '', onAdded, onError }: ScannerViewP
       await api.addToLibrary(created.id);
       onAdded(`« ${created.title} » créé et ajouté à ta bibliothèque`);
       setNotFound(false);
+      setShowManual(false);
       setBarcode('');
       setManualTitle('');
       setManualAuthor('');
@@ -234,12 +239,30 @@ export function ScannerView({ defaultType = '', onAdded, onError }: ScannerViewP
               Arrêter
             </button>
           ) : (
-            <button className="btn" onClick={startCamera}>
+            <button className="btn btn-sky" onClick={startCamera}>
               <Camera size={16} />
               Caméra
             </button>
           )}
+          <button
+            type="button"
+            className={`btn ${showManual ? 'btn-sky' : ''}`}
+            onClick={() => {
+              setShowManual((v) => !v);
+              setNotFound(false);
+            }}
+          >
+            <PenLine size={16} />
+            Ajout manuel
+          </button>
         </div>
+
+        {loading && (
+          <div className="loading-banner">
+            <Loader2 size={16} className="spin" />
+            Recherche multi-sources (BnF, Open Library, Google Books, MusicBrainz…)
+          </div>
+        )}
 
         <div
           id="katalog-scanner"
@@ -249,11 +272,9 @@ export function ScannerView({ defaultType = '', onAdded, onError }: ScannerViewP
 
         {found && (
           <div className="preview">
-            {found.coverUrl && (
-              <div className="preview-cover">
-                <img src={found.coverUrl} alt={found.title} />
-              </div>
-            )}
+            <div className="preview-cover" style={{ aspectRatio: found.type === 'CD' || found.type === 'VINYL' ? '1 / 1' : '3 / 4' }}>
+              <MediaCover coverUrl={found.coverUrl} title={found.title} type={found.type} />
+            </div>
             <div className="preview-info">
               <div className="row" style={{ marginBottom: 6 }}>
                 <span className="chip active">{MEDIA_LABELS[found.type] ?? found.type}</span>
@@ -284,10 +305,12 @@ export function ScannerView({ defaultType = '', onAdded, onError }: ScannerViewP
           </div>
         )}
 
-        {notFound && (
+        {showManual && (
           <form onSubmit={handleCreateManual} style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--border)' }}>
-            <p style={{ margin: '0 0 8px', color: 'var(--muted)', fontSize: '0.9rem' }}>
-              Aucune fiche trouvée automatiquement (BnF, Open Library, Google Books, MusicBrainz, Discogs). Tu peux la créer manuellement :
+            <p style={{ margin: '0 0 8px', color: 'var(--muted)', fontSize: '0.88rem' }}>
+              {notFound
+                ? 'Aucune fiche trouvée automatiquement (BnF, Open Library, Google Books, MusicBrainz, Discogs). Tu peux la créer manuellement :'
+                : 'Créer une fiche manuellement (édition rare, fanzine, vinyle indépendant…) :'}
             </p>
             <div className="form-grid">
               <div className="field">

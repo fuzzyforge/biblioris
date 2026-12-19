@@ -127,6 +127,19 @@ public class UserBookEndpoint {
                 .build();
     }
 
+    @HttpMatcher(methods = "DELETE", path = "/api/user-books/", pathMatching = HttpMatcher.PathMatching.STARTS_WITH)
+    public Response delete(final Request request) {
+        final var userIdOpt = authService.resolveUserId(request);
+        if (userIdOpt.isEmpty()) {
+            return unauthorized();
+        }
+        final var userId = userIdOpt.get();
+        final var id = request.path().substring(BASE.length());
+        log.info("Suppression user-book id=" + id + " pour userId=" + userId);
+        userBookRepository.delete(userId, id);
+        return Response.of().status(204).build();
+    }
+
     private static Response unauthorized() {
         return Response.of()
                 .status(401)

@@ -15,7 +15,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookOpen, Disc3, Heart, Library, LogIn, Plus, ScanBarcode, Search, Star, Trash2, User } from 'lucide-react';
+import { Heart, Library, LogIn, Plus, ScanBarcode, Search, Star, Trash2, User, X } from 'lucide-react';
 import { api } from './api';
 import {
   fetchAuthConfig,
@@ -28,6 +28,7 @@ import {
   type AuthConfig,
 } from './auth';
 import { DetailModal } from './components/DetailModal';
+import { MediaCover } from './components/MediaCover';
 import { loadPreferences, ProfileModal, savePreferences, type UserPreferences } from './components/ProfileModal';
 import { ScannerView } from './components/ScannerView';
 import {
@@ -42,6 +43,7 @@ import {
 } from './types';
 
 type Tab = 'library' | 'scanner' | 'wishlist';
+type SortKey = 'recent' | 'title' | 'author' | 'rating';
 const MEDIA_TYPES: MediaType[] = ['BOOK', 'BD', 'COMICS', 'CD', 'VINYL'];
 
 export function App() {
@@ -54,6 +56,7 @@ export function App() {
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<MediaType | 'ALL'>('ALL');
   const [statusFilter, setStatusFilter] = useState<ReadStatus | 'ALL'>('ALL');
+  const [sortBy, setSortBy] = useState<SortKey>('recent');
   const [selected, setSelected] = useState<LibraryEntry | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [preferences, setPreferences] = useState<UserPreferences>(() => loadPreferences());
@@ -137,7 +140,7 @@ export function App() {
 
   const filteredLibrary = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return library.filter(({ media, userMedia }) => {
+    const filtered = library.filter(({ media, userMedia }) => {
       if (typeFilter !== 'ALL' && media.type !== typeFilter) return false;
       if (statusFilter !== 'ALL' && userMedia.status !== statusFilter) return false;
       if (!q) return true;
@@ -148,7 +151,24 @@ export function App() {
         media.isbn.toLowerCase().includes(q)
       );
     });
-  }, [library, query, typeFilter, statusFilter]);
+    return [...filtered].sort((a, b) => {
+      if (sortBy === 'title') return a.media.title.localeCompare(b.media.title, 'fr');
+      if (sortBy === 'author') return a.media.author.localeCompare(b.media.author, 'fr');
+      if (sortBy === 'rating') return (b.userMedia.rating ?? 0) - (a.userMedia.rating ?? 0);
+      return (b.userMedia.addedAt ?? '').localeCompare(a.userMedia.addedAt ?? '');
+    });
+  }, [library, query, typeFilter, statusFilter, sortBy]);
+
+  const stats = useMemo(() => {
+    const finished = library.filter((e) => e.userMedia.status === 'READ').length;
+    const inProgress = library.filter((e) => e.userMedia.status === 'READING').length;
+    const rated = library.filter((e) => (e.userMedia.rating ?? 0) > 0);
+    const avgRating =
+      rated.length > 0
+        ? (rated.reduce((sum, e) => sum + (e.userMedia.rating ?? 0), 0) / rated.length).toFixed(1)
+        : null;
+    return { total: library.length, finished, inProgress, avgRating };
+  }, [library]);
 
   const moveWishlistToLibrary = async (entry: WishlistEntry) => {
     try {
@@ -236,14 +256,7 @@ export function App() {
             ))}
           </nav>
           <button
-            className="btn"
-            style={{
-              borderRadius: '50%',
-              width: 38,
-              height: 38,
-              padding: 0,
-              fontWeight: 700,
-            }}
+            className="btn avatar-btn"
             onClick={() => setProfileOpen(true)}
             title={username ? `Profil (${username})` : 'Profil & préférences'}
             aria-label="Profil et préférences"
@@ -255,14 +268,67 @@ export function App() {
 
       {tab === 'library' && (
         <>
+          {library.length > 0 && (
+            <div className="stats-strip">
+              <div className="stat-card">
+                <span className="stat-label">Collection</span>
+                <span className="stat-value sky">{stats.total}</span>
+              </div>
+              <div className="stat-card">
+                <span className="stat-label">Terminés</span>
+                <span className="stat-value violet">{stats.finished}</span>
+              </div>
+              <div className="stat-card">
+                <span className="stat-label">En cours</span>
+                <span className="stat-value">{stats.inProgress}</span>
+              </div>
+              <div className="stat-card">
+                <span className="stat-label">Note moy.</span>
+                <span className="stat-value amber">
+                  {stats.avgRating ? (
+                    <>
+                      <Star size={16} fill="var(--accent)" color="var(--accent)" />
+                      {stats.avgRating}
+                    </>
+                  ) : (
+                    '—'
+                  )}
+                </span>
+              </div>
+            </div>
+          )}
+
           <div className="toolbar">
-            <div className="search-box">
-              <Search size={18} color="var(--muted)" />
-              <input
-                placeholder="Rechercher un titre, auteur, artiste, éditeur, code-barres…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
+            <div className="search-row">
+              <div className="search-box">
+                <Search size={18} color="var(--muted)" />
+                <input
+                  placeholder="Rechercher un titre, auteur, artiste, éditeur, code-barres…"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                {query && (
+                  <button
+                    type="button"
+                    className="search-clear"
+                    onClick={() => setQuery('')}
+                    aria-label="Effacer la recherche"
+                  >
+                    <X size={16} />
+                  </button>
+                )}
+              </div>
+              <select
+                className="select"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortKey)}
+                aria-label="Trier par"
+              >
+                <option value="recent">Récents</option>
+                <option value="title">Titre A→Z</option>
+                <option value="author">Auteur A→Z</option>
+                <option value="rating">Mieux notés</option>
+              </select>
             </div>
             <div className="chips">
               <button
@@ -280,7 +346,7 @@ export function App() {
                   {MEDIA_LABELS[t]}
                 </button>
               ))}
-              <span style={{ width: 8 }} />
+              <span className="chip-divider" />
               {(['ALL', 'TO_READ', 'READING', 'READ'] as const).map((s) => (
                 <button
                   key={s}
@@ -318,13 +384,7 @@ export function App() {
                 return (
                   <article key={userMedia.id} className="card" onClick={() => setSelected(entry)}>
                     <div className={`cover ${isMusic ? 'square' : ''}`}>
-                      {media.coverUrl ? (
-                        <img src={media.coverUrl} alt={media.title} loading="lazy" />
-                      ) : isMusic ? (
-                        <Disc3 size={40} color="var(--muted)" />
-                      ) : (
-                        <BookOpen size={40} color="var(--muted)" />
-                      )}
+                      <MediaCover coverUrl={media.coverUrl} title={media.title} type={media.type} showFallbackTitle />
                       <span className="badge-type" data-type={media.type}>{MEDIA_LABELS[media.type] ?? media.type}</span>
                     </div>
                     <div className="card-body">
@@ -376,13 +436,7 @@ export function App() {
                 return (
                   <article key={entry.wishlist.id} className="card" style={{ cursor: 'default' }}>
                     <div className={`cover ${isMusic ? 'square' : ''}`}>
-                      {media.coverUrl ? (
-                        <img src={media.coverUrl} alt={media.title} loading="lazy" />
-                      ) : isMusic ? (
-                        <Disc3 size={40} color="var(--muted)" />
-                      ) : (
-                        <BookOpen size={40} color="var(--muted)" />
-                      )}
+                      <MediaCover coverUrl={media.coverUrl} title={media.title} type={media.type} showFallbackTitle />
                       <span className="badge-type" data-type={media.type}>{MEDIA_LABELS[media.type] ?? media.type}</span>
                     </div>
                     <div className="card-body">
@@ -437,8 +491,8 @@ export function App() {
         <DetailModal
           entry={selected}
           onClose={() => setSelected(null)}
-          onUpdated={() => {
-            notify('Fiche mise à jour');
+          onUpdated={(msg) => {
+            notify(msg ?? 'Fiche mise à jour');
             refresh();
           }}
           onError={(msg) => notify(msg, true)}

@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-import { useState } from 'react';
-import { Star, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Star, Trash2, X } from 'lucide-react';
 import { api } from '../api';
 import {
   MEDIA_LABELS,
@@ -24,11 +24,12 @@ import {
   type LibraryEntry,
   type ReadStatus,
 } from '../types';
+import { MediaCover } from './MediaCover';
 
 interface DetailModalProps {
   entry: LibraryEntry;
   onClose: () => void;
-  onUpdated: () => void;
+  onUpdated: (message?: string) => void;
   onError: (msg: string) => void;
 }
 
@@ -40,6 +41,15 @@ export function DetailModal({ entry, onClose, onUpdated, onError }: DetailModalP
   const [rating, setRating] = useState<number>(userMedia.rating ?? 0);
   const [review, setReview] = useState<string>(userMedia.review ?? '');
   const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -49,7 +59,7 @@ export function DetailModal({ entry, onClose, onUpdated, onError }: DetailModalP
         rating: rating > 0 ? rating : null,
         review: review.trim() || null,
       });
-      onUpdated();
+      onUpdated('Fiche mise à jour');
       onClose();
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Erreur lors de la sauvegarde');
@@ -57,6 +67,25 @@ export function DetailModal({ entry, onClose, onUpdated, onError }: DetailModalP
       setSaving(false);
     }
   };
+
+  const handleDelete = async () => {
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+    setSaving(true);
+    try {
+      await api.removeFromLibrary(userMedia.id);
+      onUpdated(`« ${media.title} » retiré de ta bibliothèque`);
+      onClose();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Erreur lors de la suppression');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const isMusic = media.type === 'CD' || media.type === 'VINYL';
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -68,20 +97,18 @@ export function DetailModal({ entry, onClose, onUpdated, onError }: DetailModalP
               <span className="chip">{SOURCE_LABELS[media.source] ?? media.source}</span>
             )}
           </div>
-          <button className="btn" onClick={onClose} aria-label="Fermer">
+          <button className="btn" style={{ padding: '7px 9px' }} onClick={onClose} aria-label="Fermer">
             <X size={16} />
           </button>
         </div>
 
         <div className="preview" style={{ marginTop: 0, paddingTop: 0, borderTop: 'none' }}>
-          {media.coverUrl && (
-            <div className="preview-cover">
-              <img src={media.coverUrl} alt={media.title} />
-            </div>
-          )}
+          <div className="preview-cover" style={{ aspectRatio: isMusic ? '1 / 1' : '3 / 4' }}>
+            <MediaCover coverUrl={media.coverUrl} title={media.title} type={media.type} />
+          </div>
           <div className="preview-info">
             <h2 style={{ margin: '0 0 6px' }}>{media.title}</h2>
-            <p className="card-sub" style={{ margin: '0 0 4px' }}>
+            <p className="card-sub" style={{ margin: '0 0 4px', whiteSpace: 'normal' }}>
               {media.author}
             </p>
             <p className="card-sub" style={{ margin: '0 0 4px' }}>
@@ -124,14 +151,14 @@ export function DetailModal({ entry, onClose, onUpdated, onError }: DetailModalP
                   key={n}
                   type="button"
                   className="btn"
-                  style={{ padding: '6px 10px' }}
+                  style={{ padding: '7px 11px' }}
                   onClick={() => setRating(rating === n ? 0 : n)}
                   aria-label={`${n} étoiles`}
                 >
                   <Star
                     size={16}
                     fill={n <= rating ? 'var(--accent)' : 'none'}
-                    color={n <= rating ? 'var(--accent)' : 'var(--muted)'}
+                    color={n <= rating ? 'var(--accent-hover)' : 'var(--muted)'}
                   />
                 </button>
               ))}
@@ -149,13 +176,24 @@ export function DetailModal({ entry, onClose, onUpdated, onError }: DetailModalP
             />
           </div>
 
-          <div className="row" style={{ justifyContent: 'flex-end' }}>
-            <button className="btn" onClick={onClose}>
-              Annuler
+          <div className="row" style={{ justifyContent: 'space-between', marginTop: 4 }}>
+            <button
+              type="button"
+              className="btn btn-danger"
+              disabled={saving}
+              onClick={handleDelete}
+            >
+              <Trash2 size={15} />
+              {confirmDelete ? 'Confirmer la suppression' : 'Retirer'}
             </button>
-            <button className="btn btn-primary" disabled={saving} onClick={handleSave}>
-              Enregistrer
-            </button>
+            <div className="row">
+              <button className="btn" onClick={onClose}>
+                Annuler
+              </button>
+              <button className="btn btn-primary" disabled={saving} onClick={handleSave}>
+                Enregistrer
+              </button>
+            </div>
           </div>
         </div>
       </div>
