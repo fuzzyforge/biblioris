@@ -164,28 +164,6 @@ export function ProfileModal({
               </div>
             </div>
           </div>
-
-          {sources.length > 0 && (
-            <div className="panel" style={{ marginBottom: 0, padding: 14 }}>
-              <h2 style={{ fontSize: '0.95rem', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Database size={15} color="var(--accent-sky)" />
-                Sources de données actives ({sources.length})
-              </h2>
-              <div className="chips">
-                {sources.map((src) => (
-                  <span
-                    key={src.id}
-                    className={`chip ${src.custom ? 'active' : ''}`}
-                    style={{ cursor: 'default', fontSize: '0.76rem', padding: '4px 10px' }}
-                    title={`${src.kind} · ${src.supportsLookup ? 'Scan' : ''}${src.supportsLookup && src.supportsSearch ? ' + ' : ''}${src.supportsSearch ? 'Recherche' : ''}`}
-                  >
-                    {src.name}
-                    {src.custom ? ' ★' : ''}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
           <button className="btn" onClick={onClose} aria-label="Fermer">
             <X size={16} />
           </button>
@@ -216,7 +194,7 @@ export function ProfileModal({
                 </select>
               </div>
 
-              <label className="row" style={{ cursor: 'pointer', fontSize: '0.88rem' }}>
+              <label className="row" style={{ cursor: 'pointer', fontSize: '0.88rem', flexWrap: 'nowrap' }}>
                 <input
                   type="checkbox"
                   checked={preferences.compactGrid}
@@ -224,10 +202,10 @@ export function ProfileModal({
                     onChangePreferences({ ...preferences, compactGrid: e.target.checked })
                   }
                 />
-                Grille compacte (plus de cartes par ligne)
+                <span>Grille compacte (plus de cartes par ligne)</span>
               </label>
 
-              <label className="row" style={{ cursor: 'pointer', fontSize: '0.88rem' }}>
+              <label className="row" style={{ cursor: 'pointer', fontSize: '0.88rem', flexWrap: 'nowrap' }}>
                 <input
                   type="checkbox"
                   checked={preferences.showSourceBadge}
@@ -235,7 +213,7 @@ export function ProfileModal({
                     onChangePreferences({ ...preferences, showSourceBadge: e.target.checked })
                   }
                 />
-                Afficher la source d’enrichissement (BnF, MusicBrainz…)
+                <span>Afficher la source d’enrichissement (BnF, MusicBrainz…)</span>
               </label>
             </div>
           </div>
