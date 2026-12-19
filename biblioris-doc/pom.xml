@@ -35,12 +35,12 @@
                     <target>${project.build.directory}/minisite</target>
                     <siteBase>${minisite.base}</siteBase>
                     <title>Biblioris</title>
-                    <description>Bibliothèque personnelle multi-médias (livres, BD, comics, CD, vinyles) avec Apache Camel, Yupiik Fusion, PWA et SSO OIDC Passkeys.</description>
+                    <description>Self-hosted multi-media personal library (books, BD, comics, CDs, vinyls) powered by Apache Camel, Yupiik Fusion, PWA and OIDC Passkeys.</description>
                     <logoText>Biblioris</logoText>
                     <logoSideText>Docs</logoSideText>
                     <indexText>Biblioris</indexText>
-                    <indexSubTitle>Bibliothèque personnelle multi-médias auto-hébergée (Apache Camel · Yupiik Fusion · PWA · OIDC Passkeys)</indexSubTitle>
-                    <copyright>FuzzyForge — Open Source</copyright>
+                    <indexSubTitle>Self-hosted multi-media personal library (Apache Camel · Yupiik Fusion · PWA · OIDC Passkeys)</indexSubTitle>
+                    <copyright>FuzzyForge — Apache License 2.0</copyright>
                     <addCodeCopyButton>true</addCodeCopyButton>
                     <generateIndex>true</generateIndex>
                     <generateSiteMap>true</generateSiteMap>
@@ -48,45 +48,102 @@
                     <attributes>
                         <minisiteBase>${minisite.base}</minisiteBase>
                         <minisite-menu-1>/user-guide.html</minisite-menu-1>
-                        <minisite-menu-1-title>Guide Utilisateur</minisite-menu-1-title>
+                        <minisite-menu-1-title>User Guide</minisite-menu-1-title>
                         <minisite-menu-1-icon>fas fa-book-open</minisite-menu-1-icon>
                         <minisite-menu-1-1>/user-install-login.html</minisite-menu-1-1>
-                        <minisite-menu-1-1-title>Installation &amp; Connexion</minisite-menu-1-1-title>
+                        <minisite-menu-1-1-title>Install &amp; Sign In</minisite-menu-1-1-title>
                         <minisite-menu-1-1-icon>fas fa-mobile-alt</minisite-menu-1-1-icon>
                         <minisite-menu-1-2>/user-library.html</minisite-menu-1-2>
-                        <minisite-menu-1-2-title>Scanner, Bibliothèque &amp; Wishlist</minisite-menu-1-2-title>
+                        <minisite-menu-1-2-title>Scan, Library &amp; Wishlist</minisite-menu-1-2-title>
                         <minisite-menu-1-2-icon>fas fa-barcode</minisite-menu-1-2-icon>
 
                         <minisite-menu-2>/developer-guide.html</minisite-menu-2>
-                        <minisite-menu-2-title>Documentation Technique</minisite-menu-2-title>
+                        <minisite-menu-2-title>Technical Guide</minisite-menu-2-title>
                         <minisite-menu-2-icon>fas fa-code</minisite-menu-2-icon>
                         <minisite-menu-2-1>/getting-started.html</minisite-menu-2-1>
-                        <minisite-menu-2-1-title>Démarrage local</minisite-menu-2-1-title>
+                        <minisite-menu-2-1-title>Local Quick Start</minisite-menu-2-1-title>
                         <minisite-menu-2-1-icon>fas fa-rocket</minisite-menu-2-1-icon>
                         <minisite-menu-2-2>/architecture.html</minisite-menu-2-2>
                         <minisite-menu-2-2-title>Architecture &amp; Camel</minisite-menu-2-2-title>
                         <minisite-menu-2-2-icon>fas fa-sitemap</minisite-menu-2-2-icon>
                         <minisite-menu-2-3>/authentication.html</minisite-menu-2-3>
-                        <minisite-menu-2-3-title>Authentification &amp; SSO</minisite-menu-2-3-title>
+                        <minisite-menu-2-3-title>Authentication &amp; SSO</minisite-menu-2-3-title>
                         <minisite-menu-2-3-icon>fas fa-lock</minisite-menu-2-3-icon>
                         <minisite-menu-2-4>/api.html</minisite-menu-2-4>
-                        <minisite-menu-2-4-title>API REST</minisite-menu-2-4-title>
+                        <minisite-menu-2-4-title>REST API</minisite-menu-2-4-title>
                         <minisite-menu-2-4-icon>fas fa-terminal</minisite-menu-2-4-icon>
                         <minisite-menu-2-5>/deployment-pi.html</minisite-menu-2-5>
-                        <minisite-menu-2-5-title>Déploiement Pi &amp; Prod</minisite-menu-2-5-title>
+                        <minisite-menu-2-5-title>Raspberry Pi &amp; Prod</minisite-menu-2-5-title>
                         <minisite-menu-2-5-icon>fas fa-server</minisite-menu-2-5-icon>
                         <minisite-menu-2-6>/cicd.html</minisite-menu-2-6>
                         <minisite-menu-2-6-title>CI/CD &amp; Docs</minisite-menu-2-6-title>
                         <minisite-menu-2-6-icon>fas fa-cogs</minisite-menu-2-6-icon>
+
+                        <minisite-menu-3>/fr/index.html</minisite-menu-3>
+                        <minisite-menu-3-title>Version française (FR)</minisite-menu-3-title>
+                        <minisite-menu-3-icon>fas fa-globe</minisite-menu-3-icon>
                     </attributes>
                 </configuration>
                 <executions>
                     <execution>
-                        <id>generate-minisite</id>
+                        <id>generate-minisite-en</id>
                         <phase>package</phase>
                         <goals>
                             <goal>minisite</goal>
                         </goals>
+                    </execution>
+                    <execution>
+                        <id>generate-minisite-fr</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>minisite</goal>
+                        </goals>
+                        <configuration>
+                            <source>${project.basedir}/src/main/minisite-fr</source>
+                            <target>${project.build.directory}/minisite/fr</target>
+                            <siteBase>${minisite.base}/fr</siteBase>
+                            <description>Bibliothèque personnelle multi-médias (livres, BD, comics, CD, vinyles) avec Apache Camel, Yupiik Fusion, PWA et SSO OIDC Passkeys.</description>
+                            <logoSideText>Docs FR</logoSideText>
+                            <indexSubTitle>Bibliothèque personnelle multi-médias auto-hébergée (Apache Camel · Yupiik Fusion · PWA · OIDC Passkeys)</indexSubTitle>
+                            <attributes>
+                                <minisiteBase>${minisite.base}</minisiteBase>
+                                <minisite-menu-1>/user-guide.html</minisite-menu-1>
+                                <minisite-menu-1-title>Guide Utilisateur</minisite-menu-1-title>
+                                <minisite-menu-1-icon>fas fa-book-open</minisite-menu-1-icon>
+                                <minisite-menu-1-1>/user-install-login.html</minisite-menu-1-1>
+                                <minisite-menu-1-1-title>Installation &amp; Connexion</minisite-menu-1-1-title>
+                                <minisite-menu-1-1-icon>fas fa-mobile-alt</minisite-menu-1-1-icon>
+                                <minisite-menu-1-2>/user-library.html</minisite-menu-1-2>
+                                <minisite-menu-1-2-title>Scanner, Bibliothèque &amp; Wishlist</minisite-menu-1-2-title>
+                                <minisite-menu-1-2-icon>fas fa-barcode</minisite-menu-1-2-icon>
+
+                                <minisite-menu-2>/developer-guide.html</minisite-menu-2>
+                                <minisite-menu-2-title>Documentation Technique</minisite-menu-2-title>
+                                <minisite-menu-2-icon>fas fa-code</minisite-menu-2-icon>
+                                <minisite-menu-2-1>/getting-started.html</minisite-menu-2-1>
+                                <minisite-menu-2-1-title>Démarrage local</minisite-menu-2-1-title>
+                                <minisite-menu-2-1-icon>fas fa-rocket</minisite-menu-2-1-icon>
+                                <minisite-menu-2-2>/architecture.html</minisite-menu-2-2>
+                                <minisite-menu-2-2-title>Architecture &amp; Camel</minisite-menu-2-2-title>
+                                <minisite-menu-2-2-icon>fas fa-sitemap</minisite-menu-2-2-icon>
+                                <minisite-menu-2-3>/authentication.html</minisite-menu-2-3>
+                                <minisite-menu-2-3-title>Authentification &amp; SSO</minisite-menu-2-3-title>
+                                <minisite-menu-2-3-icon>fas fa-lock</minisite-menu-2-3-icon>
+                                <minisite-menu-2-4>/api.html</minisite-menu-2-4>
+                                <minisite-menu-2-4-title>API REST</minisite-menu-2-4-title>
+                                <minisite-menu-2-4-icon>fas fa-terminal</minisite-menu-2-4-icon>
+                                <minisite-menu-2-5>/deployment-pi.html</minisite-menu-2-5>
+                                <minisite-menu-2-5-title>Déploiement Pi &amp; Prod</minisite-menu-2-5-title>
+                                <minisite-menu-2-5-icon>fas fa-server</minisite-menu-2-5-icon>
+                                <minisite-menu-2-6>/cicd.html</minisite-menu-2-6>
+                                <minisite-menu-2-6-title>CI/CD &amp; Docs</minisite-menu-2-6-title>
+                                <minisite-menu-2-6-icon>fas fa-cogs</minisite-menu-2-6-icon>
+
+                                <minisite-menu-3>/../index.html</minisite-menu-3>
+                                <minisite-menu-3-title>English Version (EN)</minisite-menu-3-title>
+                                <minisite-menu-3-icon>fas fa-globe</minisite-menu-3-icon>
+                            </attributes>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>

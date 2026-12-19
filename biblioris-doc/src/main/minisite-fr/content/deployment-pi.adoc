@@ -1,0 +1,73 @@
+= Déploiement Raspberry Pi & Prod
+
+Le dossier `deploy/pi/` fournit une stack de production optimisée pour un **Raspberry Pi 3 B+ (1 Go de RAM)** sous https://www.raspberrypi.com/software/[**Raspberry Pi OS Lite 64-bit (`aarch64`)**], qui consomme **~488 Mo de RAM** au total pour les 5 conteneurs :
+
+* https://www.postgresql.org/[`postgres:16-alpine`] (`shared_buffers=32MB`, `max_connections=30`)
+* https://pocket-id.org/[`ghcr.io/pocket-id/pocket-id:v3`] (~40 Mo RAM)
+* `ghcr.io/fuzzyforge/biblioris-backend:latest` (`-Xms64m -Xmx224m -XX:+UseSerialGC`)
+* `ghcr.io/fuzzyforge/biblioris-web:latest` (https://nginx.org/[Nginx] ~22 Mo)
+* https://caddyserver.com/[`caddy:2-alpine`] (HTTPS https://letsencrypt.org/[Let's Encrypt] automatique) ou https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/[`cloudflared`] (Cloudflare Tunnel)
+
+== 1. Préparer le Raspberry Pi
+
+[source,bash]
+----
+# Swap 1 Go de sécurité
+sudo fallocate -l 1G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+
+# Docker + Git
+sudo apt-get update && sudo apt-get install -y git curl
+curl -fsSL https://get.docker.com | sh
+sudo usermod -aG docker "$USER"
+----
+
+== 2. DNS & Réseau
+
+La PWA, la caméra (`getUserMedia`) et les Passkeys WebAuthn imposent un vrai **HTTPS** avec deux sous-domaines distincts (Pocket ID requiert son propre sous-domaine) :
+
+* **Option A — 0 € avec https://www.duckdns.org/[DuckDNS] + https://caddyserver.com/[Caddy]** :
+  1. Créer deux sous-domaines sur https://www.duckdns.org/[DuckDNS] (ex. `biblioris.duckdns.org` et `fuzzyforge-sso.duckdns.org`).
+  2. Fixer l'IP locale du Pi dans la box (bail DHCP statique) et rediriger les ports **TCP 80** et **TCP 443** vers le Pi.
+  3. Désactiver l'accès distant de la box s'il occupe le port 443.
+  4. Ajouter un cron de mise à jour DuckDNS sur le Pi :
++
+[source,bash]
+----
+(crontab -l 2>/dev/null; echo "*/5 * * * * curl -fsS 'https://www.duckdns.org/update?domains=biblioris,fuzzyforge-sso&token=TON_TOKEN&ip=' >/dev/null") | crontab -
+----
+
+* **Option B — Cloudflare Tunnel (`--profile cloudflare`)** : aucun port à ouvrir sur la box, nécessite un domaine géré chez Cloudflare.
+
+== 3. Démarrer la stack
+
+[source,bash]
+----
+git clone https://github.com/fuzzyforge/biblioris.git ~/projets/biblioris
+cd ~/projets/biblioris/deploy/pi
+cp .env.example .env
+openssl rand -base64 32   # Copier dans POCKET_ID_ENCRYPTION_KEY
+nano .env
+docker compose --profile caddy pull
+docker compose --profile caddy up -d
+----
+
+Initialiser ensuite Pocket ID sur `https://<POCKET_ID_DOMAIN>/setup`, créer le client OIDC public `Biblioris`, reporter le `Client ID` dans `.env` (`OIDC_CLIENT_ID`), puis relancer :
+
+[source,bash]
+----
+docker compose --profile caddy up -d backend
+----
+
+== 4. Mises à jour & Sauvegardes
+
+[source,bash]
+----
+# Mise à jour depuis GHCR
+cd ~/projets/biblioris/deploy/pi
+docker compose --profile caddy pull && docker compose --profile caddy up -d
+docker image prune -f
+
+# Sauvegarde PostgreSQL (recommandé en cron sur carte SD)
+docker exec biblioris-postgres pg_dump -U biblioris biblioris > backup-$(date +%F).sql
+----

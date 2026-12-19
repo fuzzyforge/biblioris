@@ -1,0 +1,51 @@
+= Scanner, Trier, Noter & Wishlist
+
+== Ajouter un média
+
+Ouvrez l'onglet **Scanner / Ajouter** :
+
+.Onglet Scanner / Ajouter : scan caméra, recherche par code-barres et création manuelle
+image::{minisiteBase}/images/screenshot-scanner.png[Scanner et ajout de média dans Biblioris,width=100%]
+
+=== 1. Par scan caméra (le plus rapide)
+
+1. Choisissez le type de média (ou laissez **Automatique**).
+2. Touchez **Démarrer la caméra** et autorisez l'accès à l'appareil photo.
+3. Visez le code-barres au dos du livre, de la BD, du comics, du CD ou du vinyle.
+4. Biblioris interroge automatiquement plusieurs bases (BnF, Open Library, Google Books pour les livres/BD ; MusicBrainz et Discogs pour les CD/vinyles) et affiche la fiche pré-remplie.
+5. Cliquez sur **Ajouter à ma bibliothèque** ou **Ajouter à la wishlist**.
+
+=== 2. Par saisie du code-barres
+
+Si le code-barres est abîmé ou sans caméra, tapez directement l'ISBN (10 ou 13 chiffres) ou l'EAN/UPC dans le champ de recherche puis cliquez sur **Rechercher**.
+
+=== 3. Création manuelle
+
+Pour une édition rare, un fanzine, un vinyle indépendant ou un tirage de tête introuvable dans les bases publiques : utilisez le formulaire **Ajout manuel** (titre, auteur/artiste, type, éditeur/label, série, tome, année).
+
+== Explorer et filtrer sa bibliothèque
+
+Dans l'onglet **Bibliothèque** :
+
+* **Barre de recherche** : filtre en temps réel par titre, auteur/artiste, éditeur ou code-barres.
+* **Filtres par type** : `Tous`, `Livre`, `BD`, `Comics`, `CD`, `Vinyle`.
+* **Filtres par statut** : `Tous statuts`, `À lire`, `En cours`, `Lu`.
+
+== Noter, commenter et mettre à jour une fiche
+
+Cliquez sur n'importe quelle couverture de votre bibliothèque pour ouvrir sa fiche détaillée :
+
+.Fiche détaillée d'un média avec statut, note sur 5 et avis personnel
+image::{minisiteBase}/images/screenshot-detail.png[Fiche détaillée d'un média dans Biblioris,width=100%]
+
+* Changez le **statut** (`À lire`, `En cours`, `Lu`).
+* Attribuez une **note de 1 à 5 étoiles**.
+* Rédigez un **avis / commentaire** personnel.
+* Cliquez sur **Enregistrer** (ou **Retirer de ma bibliothèque** si vous avez prêté/vendu l'exemplaire).
+
+== Gérer sa Wishlist
+
+L'onglet **Wishlist** regroupe tous les titres que vous souhaitez acquérir :
+
+* Une fois le média acheté ou reçu, cliquez simplement sur **Acquis** : il est automatiquement déplacé dans votre bibliothèque et retiré de la wishlist.
+* L'icône corbeille permet de retirer un souhait de la liste.

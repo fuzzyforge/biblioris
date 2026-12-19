@@ -1,17 +1,17 @@
-= Architecture & Briques
+= Architecture & Components
 
-== Vue d'ensemble
+== Overview
 
-Biblioris est découpé en trois couches indépendantes :
+Biblioris is structured around three independent layers:
 
 [source,text]
 ----
-[ Navigateur / PWA Mobile ]
+[ Browser / Mobile PWA ]
    │  HTTPS (Caddy / Nginx)
-   ├── /api/*  ──▶ [ biblioris-backend (Yupiik Fusion + Apache Camel 4.24) ]
-   │                   ├── PostgreSQL 16 (catalogue, bibliothèque, wishlist)
+   ├── /api/*  ──▶ [ biblioris-backend (Yupiik Fusion 1.3 + Apache Camel 4.24) ]
+   │                   ├── PostgreSQL 16 (catalog, library, wishlist)
    │                   ├── JWKS / OIDC Discovery ──▶ [ Pocket ID / Keycloak ]
-   │                   └── Routes Camel HTTP :
+   │                   └── Apache Camel HTTP routes:
    │                         ├── ISBN ──▶ BnF SRU ──▶ Open Library ──▶ Google Books
    │                         └── EAN/UPC ──▶ MusicBrainz (throttle 1 req/s) ──▶ Discogs
    └── /*      ──▶ [ biblioris-web (React 19 + Vite PWA + html5-qrcode) ]
@@ -19,33 +19,33 @@ Biblioris est découpé en trois couches indépendantes :
 
 == Backend (`biblioris-backend`)
 
-* **Framework** : **Yupiik Fusion** (HTTP serveur Tomcat embarqué, CDI léger à la compilation, JSON-B/JSON-P, persistance JDBC sans ORM lourd).
-* **Base de données** : **PostgreSQL 16**, schéma initialisé automatiquement via `biblioris-backend/src/main/resources/db/init.sql` :
-  * `books` : catalogue mutualisé des médias (`type` : `BOOK`, `BD`, `COMICS`, `CD`, `VINYL`, `series`, `volume`, `source`, `isbn`, `cover_url`…).
-  * `user_books` : bibliothèque personnelle par `user_id` (statut `TO_READ` / `READING` / `READ`, note sur 5, avis, date d'ajout).
-  * `wishlist` : liste d'envies par `user_id` avec passage en un clic vers la bibliothèque.
-* **Empreinte mémoire** : ~220–280 Mo en production (`-Xmx224m -XX:+UseSerialGC`), démarrage en ~2 secondes.
+* **Framework**: https://www.yupiik.io/fusion/[**Yupiik Fusion 1.3**] (embedded Apache Tomcat 11 HTTP server, compile-time CDI, JSON-B/JSON-P, lightweight JDBC persistence without heavy ORM).
+* **Database**: https://www.postgresql.org/[**PostgreSQL 16**], schema initialized automatically via `biblioris-backend/src/main/resources/db/init.sql`:
+  * `books`: shared media catalog (`type`: `BOOK`, `BD`, `COMICS`, `CD`, `VINYL`, `series`, `volume`, `source`, `isbn`, `cover_url`…).
+  * `user_books`: per-user personal library (`user_id`, `status`: `TO_READ` / `READING` / `READ`, 1–5 rating, review, added timestamp).
+  * `wishlist`: per-user wishlist with one-click move to library.
+* **Memory footprint**: ~220–280 MB in production (`-Xmx224m -XX:+UseSerialGC`), ~2 seconds startup.
 
-== Enrichissement multi-sources avec Apache Camel
+== Multi-source enrichment with Apache Camel
 
-L'orchestration de recherche par code-barres est assurée par **Apache Camel 4.24 LTS** (`MediaLookupRouteBuilder` + `MediaParsers`) :
+Barcode lookup orchestration is handled by https://camel.apache.org/[**Apache Camel 4.24 LTS**] (`MediaLookupRouteBuilder` + `MediaParsers`):
 
-=== Chaîne Livres / BD / Comics (ISBN-10 / ISBN-13 : `978*` / `979*`)
+=== Books / BD / Comics chain (ISBN-10 / ISBN-13: `978*` / `979*`)
 
-1. **BnF SRU** (Bibliothèque nationale de France) : excellente couverture francophone (BD, romans, éditeurs FR), extraction du titre, auteur, éditeur, série et tome.
-2. **Open Library** : fallback international rapide, récupération des couvertures et métadonnées manquantes.
-3. **Google Books** : second fallback (clé API optionnelle via `biblioris.googleBooksApiKey`).
+1. https://www.bnf.fr/fr/api-et-jeux-de-donnees[**BnF SRU**] (French National Library): great coverage for European/French books & BD, extracting title, author, publisher, series, and volume.
+2. https://openlibrary.org/developers/api[**Open Library**]: fast international fallback for covers and missing metadata.
+3. https://developers.google.com/books[**Google Books**]: second fallback (optional API key via `biblioris.googleBooksApiKey`).
 
-=== Chaîne Musique (CD / Vinyles : EAN-13 / UPC-12 hors ISBN)
+=== Music chain (CDs / Vinyls: non-ISBN EAN-13 / UPC-12)
 
-1. **MusicBrainz** :
-   * Respect automatique de la limite de débit via `throttle(1)` (1 requête/seconde) et `User-Agent` conforme.
-   * Requête double `barcode:<ean13> OR barcode:<upc12>` pour gérer les codes-barres américains préfixés d'un `0`.
-   * Récupération de la pochette via **Cover Art Archive**.
-2. **Discogs** : fallback optionnel si un token est configuré (`biblioris.discogsToken`).
+1. https://musicbrainz.org/doc/MusicBrainz_API[**MusicBrainz**]:
+   * Automatic rate-limit compliance via `throttle(1)` (1 request/second) and compliant `User-Agent`.
+   * Dual query `barcode:<ean13> OR barcode:<upc12>` to handle US barcodes padded with a leading `0`.
+   * Cover art fetched from https://coverartarchive.org/[**Cover Art Archive**].
+2. https://www.discogs.com/developers[**Discogs**]: optional fallback when a personal token is configured (`biblioris.discogsToken`).
 
-== Frontend PWA (`biblioris-web`)
+== PWA Frontend (`biblioris-web`)
 
-* **Stack** : React 19, TypeScript, Vite 6, `vite-plugin-pwa` (Service Worker avec `skipWaiting` + `clientsClaim`).
-* **Scanner** : lecture caméra temps réel via `html5-qrcode` (EAN-13, EAN-8, UPC-A, ISBN) + saisie manuelle et création libre si le média n'est référencé dans aucune base.
-* **Préférences locales** : type de média par défaut dans le scanner, grille compacte, affichage du badge de source d'enrichissement.
+* **Stack**: https://react.dev/[React 19], https://www.typescriptlang.org/[TypeScript], https://vite.dev/[Vite 6], https://vite-pwa-org.netlify.app/[`vite-plugin-pwa`] (Service Worker with `skipWaiting` + `clientsClaim`), served by https://nginx.org/[Nginx].
+* **Scanner**: live camera barcode scanning via https://github.com/mebjas/html5-qrcode[`html5-qrcode`] (EAN-13, EAN-8, UPC-A, ISBN) plus manual barcode lookup and custom item creation.
+* **Local preferences**: default scanner media type, compact grid toggle, enrichment source badge toggle.

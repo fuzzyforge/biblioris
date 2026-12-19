@@ -1,0 +1,63 @@
+= Démarrage rapide (développement local)
+
+**Biblioris** est une application open source de gestion de bibliothèque personnelle multi-médias (**livres, BD, comics, CD et vinyles**). Elle combine :
+
+* Un backend Java 21 léger basé sur https://www.yupiik.io/fusion/[**Yupiik Fusion**] et https://www.postgresql.org/[**PostgreSQL 16**]
+* Un pipeline d'enrichissement multi-sources piloté par https://camel.apache.org/[**Apache Camel 4.24**]
+* Une **PWA** (https://react.dev/[React 19] / https://vite.dev/[Vite]) installable sur mobile et desktop avec scanner de codes-barres caméra (https://github.com/mebjas/html5-qrcode[`html5-qrcode`])
+* Une authentification **SSO https://openid.net/developers/how-connect-works/[OIDC] + https://webauthn.io/[Passkeys] (biométrie)** agnostique de l'IdP (https://pocket-id.org/[**Pocket ID**] ou https://www.keycloak.org/[**Keycloak**])
+
+== Prérequis (développement local)
+
+* JDK 21 et Maven 3.9+
+* Node.js 22+ (pour le développement frontend hors Docker)
+* Docker et Docker Compose
+
+== Lancer la stack locale (démo avec Keycloak)
+
+Le dossier `demo/` fournit une stack complète clé en main (PostgreSQL, Keycloak 26.1 préconfiguré avec le thème FuzzyForge, backend et PWA) :
+
+[source,bash]
+----
+# 1. Builder l'image Docker du backend
+mvn -f biblioris-backend/pom.xml clean package jib:dockerBuild
+
+# 2. Démarrer tous les services
+docker compose -f demo/docker-compose.yml up -d --build
+----
+
+Une fois la stack démarrée :
+
+|===
+| Service | URL locale
+
+| **PWA Biblioris** | `http://localhost:3000`
+| **API Backend** | `http://localhost:8088/api`
+| **Keycloak SSO** | `http://localhost:8185` (realm `biblioris`)
+| **PostgreSQL** | `localhost:5433` (`biblioris` / `biblioris`)
+|===
+
+Un compte de démonstration est pré-créé dans Keycloak : `loris` / `biblioris`. La création de compte libre avec enregistrement de Passkey biométrique est également activée.
+
+== Lancer les tests
+
+[source,bash]
+----
+# Tests unitaires backend (routes Camel + validation OIDC JWT)
+mvn -f biblioris-backend/pom.xml test
+
+# Vérification TypeScript + build PWA
+cd biblioris-web && npm ci && npm run build
+----
+
+== Tester sur téléphone en local (USB)
+
+Pour tester la caméra et la biométrie mobile contre la stack locale sans HTTPS :
+
+[source,bash]
+----
+adb reverse tcp:3000 tcp:3000
+adb reverse tcp:8185 tcp:8185
+----
+
+Ouvrir ensuite `http://localhost:3000` sur le téléphone (Chrome considère `localhost` comme origine sécurisée pour WebAuthn et `getUserMedia`).

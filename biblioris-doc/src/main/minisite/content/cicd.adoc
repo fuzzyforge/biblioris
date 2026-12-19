@@ -1,50 +1,49 @@
 = CI/CD & Documentation
 
-== Publication des images Docker (`ghcr.io`)
+== Multi-arch Docker publishing (`ghcr.io`)
 
-Le workflow `.github/workflows/docker.yml` s'exécute automatiquement à chaque `push` sur `master`, sur les tags `v*`, ou manuellement (`workflow_dispatch`) :
+The `.github/workflows/docker.yml` workflow runs automatically via https://github.com/features/actions[GitHub Actions] on every push to `master` (ignoring docs-only changes), on `v*` tags, or manually (`workflow_dispatch`):
 
-* **Job `backend`** :
-  1. Exécute les tests unitaires (`mvn test`).
-  2. Construit et publie une image OCI **multi-arch (`linux/amd64` + `linux/arm64`)** via **Jib** (`-Pmultiarch`) vers `ghcr.io/fuzzyforge/biblioris-backend:latest` (plus un tag `sha-<commit>`).
-* **Job `web`** :
-  1. Compile la PWA nativement sur le runner (`FROM --platform=$BUILDPLATFORM node:22-alpine`).
-  2. Publie l'image Nginx **multi-arch (`linux/amd64` + `linux/arm64`)** vers `ghcr.io/fuzzyforge/biblioris-web:latest`.
+* **`backend` job**:
+  1. Runs unit tests (`mvn test`).
+  2. Builds and pushes a **multi-arch (`linux/amd64` + `linux/arm64`)** OCI image via https://github.com/GoogleContainerTools/jib[**Jib**] (`-Pmultiarch`) to https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry[`ghcr.io/fuzzyforge/biblioris-backend:latest`].
+* **`web` job**:
+  1. Compiles the PWA natively on the runner (`FROM --platform=$BUILDPLATFORM node:22-alpine`).
+  2. Publishes the **multi-arch (`linux/amd64` + `linux/arm64`)** https://nginx.org/[Nginx] image to `ghcr.io/fuzzyforge/biblioris-web:latest`.
+* **`cleanup` job**: automatically prunes old tags and orphaned untagged manifests via https://github.com/snok/container-retention-policy[`snok/container-retention-policy`] so only `:latest` is retained.
 
-== Script de déploiement direct (hors GHCR)
+== Direct deployment script (without GHCR)
 
-Pour pousser un build local directement vers le Raspberry Pi sans passer par le registry :
+To cross-build locally and stream ARM64 images directly over SSH to the Raspberry Pi:
 
 [source,bash]
 ----
 ./deploy/pi/deploy.sh            # backend + web
-./deploy/pi/deploy.sh backend    # backend uniquement
-./deploy/pi/deploy.sh web        # PWA uniquement
+./deploy/pi/deploy.sh backend    # backend only
+./deploy/pi/deploy.sh web        # PWA only
 ----
 
-== Documentation Yupiik Minisite & GitHub Pages
+== Yupiik Minisite Documentation & GitHub Pages
 
-Cette documentation est écrite en **AsciiDoc** dans `biblioris-doc/src/main/minisite/` et générée avec **`yupiik-tools-maven-plugin`** (`minisite`).
+This bilingual documentation (English at `/`, French at `/fr/`) is written in https://asciidoc.org/[**AsciiDoc**] under `biblioris-doc/src/main/minisite/` and `biblioris-doc/src/main/minisite-fr/`, and built with https://www.yupiik.io/tools-maven-plugin/[**`yupiik-tools-maven-plugin`**] (`minisite`).
 
-=== Prévisualisation locale avec rechargement à chaud
+=== Local live preview
 
 [source,bash]
 ----
 mvn -f biblioris-doc/pom.xml yupiik-tools:serve-minisite
 ----
 
-Le site est alors accessible sur `http://localhost:4200`.
+The English site is served at `http://localhost:4200`.
 
-=== Génération statique
+=== Static build (EN + FR)
 
 [source,bash]
 ----
 mvn -f biblioris-doc/pom.xml package
-# Site généré dans biblioris-doc/target/minisite/
+# Generates EN in biblioris-doc/target/minisite/ and FR in biblioris-doc/target/minisite/fr/
 ----
 
-=== Publication automatique sur GitHub Pages
+=== Automatic GitHub Pages deployment
 
-Le workflow `.github/workflows/docs.yml` génère le minisite et le déploie automatiquement sur **GitHub Pages** (`https://fuzzyforge.github.io/biblioris`) à chaque modification de `biblioris-doc/` sur `master`.
-
-> Dans les paramètres du dépôt GitHub (*Settings → Pages → Build and deployment*), sélectionner **Source : GitHub Actions**.
+The `.github/workflows/docs.yml` workflow builds both languages and deploys them to https://pages.github.com/[**GitHub Pages**] (`https://fuzzyforge.github.io/biblioris/`) whenever `biblioris-doc/` changes on `master`.

@@ -1,58 +1,58 @@
-= Démarrage rapide (développement local)
+= Local Quick Start
 
-**Biblioris** est une application open source de gestion de bibliothèque personnelle multi-médias (**livres, BD, comics, CD et vinyles**). Elle combine :
+**Biblioris** is an open-source multi-media personal library manager (**books, BD, comics, CDs, and vinyls**). It combines:
 
-* Un backend Java 21 léger basé sur **Yupiik Fusion** et **PostgreSQL 16**
-* Un pipeline d'enrichissement multi-sources piloté par **Apache Camel 4.24**
-* Une **PWA** (React 19 / Vite) installable sur mobile et desktop avec scanner de codes-barres caméra
-* Une authentification **SSO OIDC + Passkeys (biométrie)** agnostique de l'IdP (**Pocket ID** ou **Keycloak**)
+* A lightweight Java 21 backend built with https://www.yupiik.io/fusion/[**Yupiik Fusion 1.3**] and https://www.postgresql.org/[**PostgreSQL 16**]
+* A multi-source metadata enrichment pipeline powered by https://camel.apache.org/[**Apache Camel 4.24**]
+* An installable **PWA** (https://react.dev/[React 19] / https://vite.dev/[Vite]) with live camera barcode scanning (https://github.com/mebjas/html5-qrcode[`html5-qrcode`])
+* IdP-agnostic **https://openid.net/developers/how-connect-works/[OIDC] SSO + https://webauthn.io/[Passkeys] (biometrics)** supporting https://pocket-id.org/[**Pocket ID**] or https://www.keycloak.org/[**Keycloak**]
 
-== Prérequis (développement local)
+== Prerequisites
 
-* JDK 21 et Maven 3.9+
-* Node.js 22+ (pour le développement frontend hors Docker)
-* Docker et Docker Compose
+* JDK 21 and Maven 3.9+
+* Node.js 22+ (for local frontend development outside Docker)
+* https://docs.docker.com/compose/[Docker & Docker Compose]
 
-== Lancer la stack locale (démo avec Keycloak)
+== Start the local demo stack (with Keycloak)
 
-Le dossier `demo/` fournit une stack complète clé en main (PostgreSQL, Keycloak 26.1 préconfiguré avec le thème FuzzyForge, backend et PWA) :
+The `demo/` directory provides a turnkey local stack (PostgreSQL, Keycloak 26.1 pre-configured with the `fuzzyforge` theme, backend, and PWA):
 
 [source,bash]
 ----
-# 1. Builder l'image Docker du backend
+# 1. Build the backend Docker image
 mvn -f biblioris-backend/pom.xml clean package jib:dockerBuild
 
-# 2. Démarrer tous les services
+# 2. Start all services
 docker compose -f demo/docker-compose.yml up -d --build
 ----
 
-Une fois la stack démarrée :
+Once running:
 
 |===
-| Service | URL locale
+| Service | Local URL
 
-| **PWA Biblioris** | `http://localhost:3000`
-| **API Backend** | `http://localhost:8088/api`
+| **Biblioris PWA** | `http://localhost:3000`
+| **Backend API** | `http://localhost:8088/api`
 | **Keycloak SSO** | `http://localhost:8185` (realm `biblioris`)
 | **PostgreSQL** | `localhost:5433` (`biblioris` / `biblioris`)
 |===
 
-Un compte de démonstration est pré-créé dans Keycloak : `loris` / `biblioris`. La création de compte libre avec enregistrement de Passkey biométrique est également activée.
+A demo account is pre-seeded in Keycloak: `loris` / `biblioris`. Self-registration with automatic Passkey setup is also enabled.
 
-== Lancer les tests
+== Run the test suite
 
 [source,bash]
 ----
-# Tests unitaires backend (routes Camel + validation OIDC JWT)
+# Backend unit tests (Camel routes + OIDC JWT validation)
 mvn -f biblioris-backend/pom.xml test
 
-# Vérification TypeScript + build PWA
+# PWA TypeScript check + production build
 cd biblioris-web && npm ci && npm run build
 ----
 
-== Tester sur téléphone en local (USB)
+== Test on a physical phone over USB
 
-Pour tester la caméra et la biométrie mobile contre la stack locale sans HTTPS :
+To test the camera scanner and mobile biometrics against the local stack without HTTPS:
 
 [source,bash]
 ----
@@ -60,4 +60,4 @@ adb reverse tcp:3000 tcp:3000
 adb reverse tcp:8185 tcp:8185
 ----
 
-Ouvrir ensuite `http://localhost:3000` sur le téléphone (Chrome considère `localhost` comme origine sécurisée pour WebAuthn et `getUserMedia`).
+Then open `http://localhost:3000` on your phone (Chrome treats `localhost` as a secure context for WebAuthn and `getUserMedia`).
