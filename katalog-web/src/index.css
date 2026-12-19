@@ -15,14 +15,16 @@
  */
 
 :root {
-  --bg: #0f1115;
-  --surface: #171a21;
-  --surface-2: #1f242e;
-  --border: #2a303d;
-  --text: #f3f4f6;
-  --muted: #9ca3af;
+  --bg: #111114;
+  --surface: #18181b;
+  --surface-2: #222229;
+  --border: #2c2c35;
+  --text: #f4f4f5;
+  --muted: #a1a1aa;
   --accent: #f59e0b;
   --accent-hover: #fbbf24;
+  --accent-sky: #38bdf8;
+  --accent-violet: #a78bfa;
   --danger: #ef4444;
   --success: #22c55e;
   --radius: 12px;
@@ -36,7 +38,10 @@
 
 body {
   margin: 0;
-  background: var(--bg);
+  background:
+    radial-gradient(60% 35% at 15% 0%, rgba(56, 189, 248, 0.06), transparent 70%),
+    radial-gradient(50% 35% at 85% 0%, rgba(167, 139, 250, 0.06), transparent 70%),
+    var(--bg);
   color: var(--text);
   min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
@@ -139,7 +144,7 @@ body {
 
 .nav-btn.active {
   color: #111;
-  background: var(--accent);
+  background: linear-gradient(135deg, var(--accent-hover), var(--accent));
 }
 
 .toolbar {
@@ -157,6 +162,12 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 10px 14px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.search-box:focus-within {
+  border-color: var(--accent-sky);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
 }
 
 .search-box input {
@@ -246,9 +257,27 @@ body {
   border-radius: 999px;
   font-size: 0.7rem;
   font-weight: 600;
-  background: rgba(15, 17, 21, 0.85);
+  background: rgba(24, 24, 27, 0.88);
   border: 1px solid var(--border);
   color: var(--text);
+  backdrop-filter: blur(4px);
+}
+
+.badge-type[data-type='BOOK'],
+.badge-type[data-type='BD'] {
+  border-color: rgba(56, 189, 248, 0.45);
+  color: var(--accent-sky);
+}
+
+.badge-type[data-type='COMICS'] {
+  border-color: rgba(167, 139, 250, 0.45);
+  color: var(--accent-violet);
+}
+
+.badge-type[data-type='CD'],
+.badge-type[data-type='VINYL'] {
+  border-color: rgba(245, 158, 11, 0.5);
+  color: var(--accent-hover);
 }
 
 .card-body {

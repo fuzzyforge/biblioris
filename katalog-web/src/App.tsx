@@ -325,7 +325,7 @@ export function App() {
                       ) : (
                         <BookOpen size={40} color="var(--muted)" />
                       )}
-                      <span className="badge-type">{MEDIA_LABELS[media.type] ?? media.type}</span>
+                      <span className="badge-type" data-type={media.type}>{MEDIA_LABELS[media.type] ?? media.type}</span>
                     </div>
                     <div className="card-body">
                       <div className="card-title">{media.title}</div>
@@ -383,7 +383,7 @@ export function App() {
                       ) : (
                         <BookOpen size={40} color="var(--muted)" />
                       )}
-                      <span className="badge-type">{MEDIA_LABELS[media.type] ?? media.type}</span>
+                      <span className="badge-type" data-type={media.type}>{MEDIA_LABELS[media.type] ?? media.type}</span>
                     </div>
                     <div className="card-body">
                       <div className="card-title">{media.title}</div>
