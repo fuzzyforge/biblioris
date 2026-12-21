@@ -37,7 +37,7 @@
                     <title>Katalog</title>
                     <description>Self-hosted multi-media personal library (books, BD, comics, CDs, vinyls) powered by Apache Camel, Yupiik Fusion, PWA and OIDC Passkeys.</description>
                     <logoText>Katalog</logoText>
-                    <logoSideText>Docs</logoSideText>
+                    <logoSideText>v${project.version}</logoSideText>
                     <indexText>Katalog</indexText>
                     <indexSubTitle>Self-hosted multi-media personal library (Apache Camel · Yupiik Fusion · PWA · OIDC Passkeys)</indexSubTitle>
                     <copyright>FuzzyForge — Apache License 2.0</copyright>
@@ -115,7 +115,7 @@
                             <target>${project.build.directory}/minisite/fr</target>
                             <siteBase>${minisite.base}/fr</siteBase>
                             <description>Bibliothèque personnelle multi-médias (livres, BD, comics, CD, vinyles) avec Apache Camel, Yupiik Fusion, PWA et SSO OIDC Passkeys.</description>
-                            <logoSideText>Docs FR</logoSideText>
+                            <logoSideText>FR · v${project.version}</logoSideText>
                             <indexSubTitle>Bibliothèque personnelle multi-médias auto-hébergée (Apache Camel · Yupiik Fusion · PWA · OIDC Passkeys)</indexSubTitle>
                             <attributes>
                                 <minisiteBase>${minisite.base}</minisiteBase>

@@ -13,6 +13,7 @@
 </p>
 
 <p>
+  <a href="https://github.com/fuzzyforge/katalog/releases"><img src="https://img.shields.io/github/v/release/fuzzyforge/katalog?style=flat-square&color=f59e0b&label=Release" alt="Latest Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-f59e0b?style=flat-square&logo=apache&logoColor=white" alt="Apache 2.0 License" /></a>
   <a href="https://github.com/fuzzyforge/katalog/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/fuzzyforge/katalog/docker.yml?style=flat-square&logo=docker&label=Docker%20CI" alt="Docker CI" /></a>
   <a href="https://katalog.fuzzyforge.org/"><img src="https://img.shields.io/github/actions/workflow/status/fuzzyforge/katalog/docs.yml?style=flat-square&logo=githubpages&label=Docs" alt="Documentation" /></a>
