@@ -140,13 +140,16 @@
 }
 
 /* Hero / Page header accent */
-.page-header h1 {
+.page-header h1,
+.page-heading {
   letter-spacing: -0.03em;
   font-weight: 800;
 }
 
 :root:not([data-theme='light']) .page-header h1,
-:root[data-theme='dark'] .page-header h1 {
+:root[data-theme='dark'] .page-header h1,
+:root:not([data-theme='light']) .page-heading,
+:root[data-theme='dark'] .page-heading {
   background: linear-gradient(95deg, #ffffff 0%, var(--ff-amber-bright) 48%, var(--ff-sky) 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -155,6 +158,25 @@
 
 .page-header::after {
   background: linear-gradient(90deg, var(--ff-amber), var(--ff-sky), var(--ff-violet));
+}
+
+/* Index page: seamless backdrop & centered card grid */
+.page-content {
+  background: transparent;
+}
+
+.docs-overview .row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 20px;
+}
+
+.docs-overview .row > .col-12,
+.docs-overview .row > .col-lg-4 {
+  flex: 1 1 320px;
+  max-width: 440px;
+  padding: 0 !important;
 }
 
 /* Cards */
@@ -201,6 +223,11 @@ pre {
 }
 
 /* Footer */
+.site-footer {
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
 .footer-bar .legal-link:hover,
 .social-list a:hover {
   color: var(--ff-amber-bright);
