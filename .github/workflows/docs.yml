@@ -2,11 +2,8 @@ name: Build and deploy documentation (GitHub Pages)
 
 on:
   push:
-    branches:
-      - master
-    paths:
-      - "katalog-doc/**"
-      - ".github/workflows/docs.yml"
+    tags:
+      - "v*"
   workflow_dispatch:
 
 permissions:
