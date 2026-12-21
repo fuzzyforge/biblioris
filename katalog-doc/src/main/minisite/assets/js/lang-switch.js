@@ -14,6 +14,15 @@
  * limitations under the License.
  */
 (function () {
+  // Default to dark theme to match fuzzyforge.org unless the user explicitly chose light mode
+  try {
+    if (!localStorage.getItem('yupiik-theme')) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+
   function initLangSwitch() {
     var actions = document.querySelector('.header-actions');
     if (!actions || document.getElementById('lang-toggle')) {
