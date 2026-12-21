@@ -21,7 +21,7 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <yupiik-tools.version>1.3.1</yupiik-tools.version>
-        <minisite.base>https://fuzzyforge.github.io/katalog</minisite.base>
+        <minisite.base>https://katalog.fuzzyforge.org</minisite.base>
     </properties>
 
     <build>

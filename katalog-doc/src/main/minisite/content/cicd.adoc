@@ -46,4 +46,4 @@ mvn -f katalog-doc/pom.xml package
 
 === Automatic GitHub Pages deployment
 
-The `.github/workflows/docs.yml` workflow builds both languages and deploys them to https://pages.github.com/[**GitHub Pages**] (`https://fuzzyforge.github.io/katalog/`) whenever `katalog-doc/` changes on `master`.
+The `.github/workflows/docs.yml` workflow builds both languages and deploys them to https://pages.github.com/[**GitHub Pages**] (`https://katalog.fuzzyforge.org/`) whenever `katalog-doc/` changes on `master`.

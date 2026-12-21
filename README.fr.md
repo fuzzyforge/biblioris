@@ -15,15 +15,15 @@
 <p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-f59e0b?style=flat-square&logo=apache&logoColor=white" alt="Licence Apache 2.0" /></a>
   <a href="https://github.com/fuzzyforge/katalog/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/fuzzyforge/katalog/docker.yml?style=flat-square&logo=docker&label=Docker%20CI" alt="Docker CI" /></a>
-  <a href="https://fuzzyforge.github.io/katalog/fr/"><img src="https://img.shields.io/github/actions/workflow/status/fuzzyforge/katalog/docs.yml?style=flat-square&logo=githubpages&label=Docs" alt="Documentation" /></a>
+  <a href="https://katalog.fuzzyforge.org/fr/"><img src="https://img.shields.io/github/actions/workflow/status/fuzzyforge/katalog/docs.yml?style=flat-square&logo=githubpages&label=Docs" alt="Documentation" /></a>
   <a href="https://github.com/orgs/fuzzyforge/packages"><img src="https://img.shields.io/badge/GHCR-amd64%20%7C%20arm64-38bdf8?style=flat-square&logo=github&logoColor=white" alt="Multi-arch GHCR" /></a>
 </p>
 
 <p>
-  📖 <strong><a href="https://fuzzyforge.github.io/katalog/fr/">Lire la documentation complète (FR)</a></strong> &nbsp;·&nbsp;
-  <a href="https://fuzzyforge.github.io/katalog/">Documentation (EN)</a> &nbsp;·&nbsp;
-  <a href="https://fuzzyforge.github.io/katalog/fr/user-guide.html">Guide Utilisateur</a> &nbsp;·&nbsp;
-  <a href="https://fuzzyforge.github.io/katalog/fr/deployment-pi.html">Guide d'auto-hébergement</a>
+  📖 <strong><a href="https://katalog.fuzzyforge.org/fr/">Lire la documentation complète (FR)</a></strong> &nbsp;·&nbsp;
+  <a href="https://katalog.fuzzyforge.org/">Documentation (EN)</a> &nbsp;·&nbsp;
+  <a href="https://katalog.fuzzyforge.org/fr/user-guide.html">Guide Utilisateur</a> &nbsp;·&nbsp;
+  <a href="https://katalog.fuzzyforge.org/fr/deployment-pi.html">Guide d'auto-hébergement</a>
 </p>
 
 <br />
@@ -123,7 +123,7 @@ docker compose -f demo/docker-compose.yml up -d --build
 | **API Backend** | `http://localhost:8088/api` | Protégée par JWT OIDC Bearer |
 
 > [!TIP]
-> Pour auto-héberger en production (Raspberry Pi 3 B+, serveur maison ou VPS) avec les images multi-arch `ghcr.io/fuzzyforge/katalog-{backend,web}:latest`, consultez le **[Guide d'auto-hébergement](https://fuzzyforge.github.io/katalog/fr/deployment-pi.html)**.
+> Pour auto-héberger en production (Raspberry Pi 3 B+, serveur maison ou VPS) avec les images multi-arch `ghcr.io/fuzzyforge/katalog-{backend,web}:latest`, consultez le **[Guide d'auto-hébergement](https://katalog.fuzzyforge.org/fr/deployment-pi.html)**.
 
 ---
 

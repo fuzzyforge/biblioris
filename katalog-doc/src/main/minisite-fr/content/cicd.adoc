@@ -46,6 +46,6 @@ mvn -f katalog-doc/pom.xml package
 
 === Publication automatique sur GitHub Pages
 
-Le workflow `.github/workflows/docs.yml` génère le minisite et le déploie automatiquement sur **GitHub Pages** (`https://fuzzyforge.github.io/katalog`) à chaque modification de `katalog-doc/` sur `master`.
+Le workflow `.github/workflows/docs.yml` génère le minisite et le déploie automatiquement sur **GitHub Pages** (`https://katalog.fuzzyforge.org`) à chaque modification de `katalog-doc/` sur `master`.
 
 > Dans les paramètres du dépôt GitHub (*Settings → Pages → Build and deployment*), sélectionner **Source : GitHub Actions**.

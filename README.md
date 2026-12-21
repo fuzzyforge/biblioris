@@ -15,15 +15,15 @@
 <p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-f59e0b?style=flat-square&logo=apache&logoColor=white" alt="Apache 2.0 License" /></a>
   <a href="https://github.com/fuzzyforge/katalog/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/fuzzyforge/katalog/docker.yml?style=flat-square&logo=docker&label=Docker%20CI" alt="Docker CI" /></a>
-  <a href="https://fuzzyforge.github.io/katalog/"><img src="https://img.shields.io/github/actions/workflow/status/fuzzyforge/katalog/docs.yml?style=flat-square&logo=githubpages&label=Docs" alt="Documentation" /></a>
+  <a href="https://katalog.fuzzyforge.org/"><img src="https://img.shields.io/github/actions/workflow/status/fuzzyforge/katalog/docs.yml?style=flat-square&logo=githubpages&label=Docs" alt="Documentation" /></a>
   <a href="https://github.com/orgs/fuzzyforge/packages"><img src="https://img.shields.io/badge/GHCR-amd64%20%7C%20arm64-38bdf8?style=flat-square&logo=github&logoColor=white" alt="Multi-arch GHCR" /></a>
 </p>
 
 <p>
-  📖 <strong><a href="https://fuzzyforge.github.io/katalog/">Read the Full Documentation (EN)</a></strong> &nbsp;·&nbsp;
-  <a href="https://fuzzyforge.github.io/katalog/fr/">Documentation (FR)</a> &nbsp;·&nbsp;
-  <a href="https://fuzzyforge.github.io/katalog/user-guide.html">User Guide</a> &nbsp;·&nbsp;
-  <a href="https://fuzzyforge.github.io/katalog/deployment-pi.html">Self-Hosting Guide</a>
+  📖 <strong><a href="https://katalog.fuzzyforge.org/">Read the Full Documentation (EN)</a></strong> &nbsp;·&nbsp;
+  <a href="https://katalog.fuzzyforge.org/fr/">Documentation (FR)</a> &nbsp;·&nbsp;
+  <a href="https://katalog.fuzzyforge.org/user-guide.html">User Guide</a> &nbsp;·&nbsp;
+  <a href="https://katalog.fuzzyforge.org/deployment-pi.html">Self-Hosting Guide</a>
 </p>
 
 <br />
@@ -123,7 +123,7 @@ docker compose -f demo/docker-compose.yml up -d --build
 | **Backend API** | `http://localhost:8088/api` | Protected by OIDC Bearer JWT |
 
 > [!TIP]
-> To self-host in production (Raspberry Pi 3 B+, home server, or VPS) using the multi-arch `ghcr.io/fuzzyforge/katalog-{backend,web}:latest` images, follow the **[Self-Hosting & Raspberry Pi Guide](https://fuzzyforge.github.io/katalog/deployment-pi.html)**.
+> To self-host in production (Raspberry Pi 3 B+, home server, or VPS) using the multi-arch `ghcr.io/fuzzyforge/katalog-{backend,web}:latest` images, follow the **[Self-Hosting & Raspberry Pi Guide](https://katalog.fuzzyforge.org/deployment-pi.html)**.
 
 ---
 
